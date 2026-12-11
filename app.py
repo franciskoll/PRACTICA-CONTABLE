@@ -245,6 +245,157 @@ supabase = init_supabase()
 def hash_pass(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
+
+def calcular_metricas_estado_alumno(datos_estado: dict):
+    """Calcula métricas contables, totales por rubro (pre y post ajuste) y cantidad de asientos."""
+    if not datos_estado:
+        return {
+            "cant_asientos": 0,
+            "cant_operativos": 0,
+            "cant_ajustes": 0,
+            "cant_terceros": 0,
+            "cant_articulos": 0,
+            "activo_pre": 0.0,
+            "pasivo_pre": 0.0,
+            "pn_base_pre": 0.0,
+            "resultado_pre": 0.0,
+            "pn_total_pre": 0.0,
+            "activo_post": 0.0,
+            "pasivo_post": 0.0,
+            "pn_base_post": 0.0,
+            "resultado_post": 0.0,
+            "pn_total_post": 0.0,
+            "por_cuenta_post": {}
+        }
+
+    asientos = datos_estado.get("libro_diario", [])
+    plan = datos_estado.get("plan_cuentas", [])
+    terceros = datos_estado.get("padron_terceros", [])
+    articulos = datos_estado.get("padron_articulos", [])
+
+    cant_asientos = len(asientos)
+    cant_ajustes = sum(1 for a in asientos if a.get("Tipo_Asiento") == "Ajuste de Auditoría")
+    cant_operativos = cant_asientos - cant_ajustes
+
+    # Acumulamos movimientos por cuenta (pre-ajuste y ajustes)
+    cuentas_set = list(dict.fromkeys(plan + [
+        r["Cuenta"] for a in asientos for r in a.get("Renglones", []) if r.get("Cuenta")
+    ]))
+
+    s_debe = {c: 0.0 for c in cuentas_set}
+    s_haber = {c: 0.0 for c in cuentas_set}
+    a_debe = {c: 0.0 for c in cuentas_set}
+    a_haber = {c: 0.0 for c in cuentas_set}
+
+    for a in asientos:
+        es_aj = a.get("Tipo_Asiento") == "Ajuste de Auditoría"
+        for r in a.get("Renglones", []):
+            cta = r.get("Cuenta")
+            if not cta:
+                continue
+            monto = float(r.get("Monto", 0.0))
+            if es_aj:
+                if r.get("Tipo") == "Debe":
+                    a_debe[cta] = a_debe.get(cta, 0.0) + monto
+                else:
+                    a_haber[cta] = a_haber.get(cta, 0.0) + monto
+            else:
+                if r.get("Tipo") == "Debe":
+                    s_debe[cta] = s_debe.get(cta, 0.0) + monto
+                else:
+                    s_haber[cta] = s_haber.get(cta, 0.0) + monto
+
+    activo_pre = pasivo_pre = pn_base_pre = ingresos_pre = egresos_pre = 0.0
+    activo_post = pasivo_post = pn_base_post = ingresos_post = egresos_post = 0.0
+    por_cuenta_post = {}
+
+    for cta in cuentas_set:
+        prefijo = cta.strip().split(" ")[0] if cta.strip() else ""
+        # Saldo neto pre-ajuste (Deudor positivo, Acreedor negativo)
+        neto_pre = s_debe.get(cta, 0.0) - s_haber.get(cta, 0.0)
+        # Saldo neto post-ajuste
+        neto_post = (s_debe.get(cta, 0.0) + a_debe.get(cta, 0.0)) - (s_haber.get(cta, 0.0) + a_haber.get(cta, 0.0))
+        por_cuenta_post[cta] = neto_post
+
+        # Clasificación estándar por código inicial (1=Activo, 2=Pasivo, 3=PN, 4=Ingresos/Ganancias, 5=Egresos/Pérdidas)
+        if prefijo.startswith("1."):
+            activo_pre += neto_pre
+            activo_post += neto_post
+        elif prefijo.startswith("2."):
+            pasivo_pre += (-neto_pre)
+            pasivo_post += (-neto_post)
+        elif prefijo.startswith("3."):
+            pn_base_pre += (-neto_pre)
+            pn_base_post += (-neto_post)
+        elif prefijo.startswith("4."):
+            ingresos_pre += (-neto_pre)
+            ingresos_post += (-neto_post)
+        elif prefijo.startswith("5."):
+            egresos_pre += neto_pre
+            egresos_post += neto_post
+
+    resultado_pre = ingresos_pre - egresos_pre
+    resultado_post = ingresos_post - egresos_post
+
+    return {
+        "cant_asientos": cant_asientos,
+        "cant_operativos": cant_operativos,
+        "cant_ajustes": cant_ajustes,
+        "cant_terceros": len(terceros),
+        "cant_articulos": len(articulos),
+        "activo_pre": activo_pre,
+        "pasivo_pre": pasivo_pre,
+        "pn_base_pre": pn_base_pre,
+        "resultado_pre": resultado_pre,
+        "pn_total_pre": pn_base_pre + resultado_pre,
+        "activo_post": activo_post,
+        "pasivo_post": pasivo_post,
+        "pn_base_post": pn_base_post,
+        "resultado_post": resultado_post,
+        "pn_total_post": pn_base_post + resultado_post,
+        "por_cuenta_post": por_cuenta_post
+    }
+
+def cargar_caso_modelo_db():
+    """Carga los valores esperados (Caso Modelo) configurados por el docente."""
+    default_modelo = {
+        "nombre_practico": "Práctico Integrador General",
+        "asientos_esperados": 0,
+        "activo_esperado": 0.0,
+        "pasivo_esperado": 0.0,
+        "pn_esperado": 0.0,
+        "resultado_esperado": 0.0,
+        "tolerancia_pesos": 1.0,
+        "saldos_cuentas_esperados": {}
+    }
+    try:
+        res = supabase.table("estado_alumno").select("datos_json").eq("username", "caso_modelo").execute()
+        if res.data and res.data[0].get("datos_json"):
+            raw = res.data[0]["datos_json"]
+            parsed = json.loads(raw) if isinstance(raw, str) else raw
+            if isinstance(parsed, dict) and "caso_modelo" in parsed:
+                default_modelo.update(parsed["caso_modelo"])
+            elif isinstance(parsed, dict):
+                default_modelo.update(parsed)
+    except Exception as e:
+        print(f"Error cargando caso_modelo: {e}")
+    return default_modelo
+
+def guardar_caso_modelo_db(modelo_dict: dict):
+    """Guarda los valores esperados (Caso Modelo) del docente en Supabase."""
+    payload = json.dumps({"caso_modelo": modelo_dict}, indent=2)
+    try:
+        res = supabase.table("estado_alumno").select("username").eq("username", "caso_modelo").execute()
+        if res.data:
+            supabase.table("estado_alumno").update({"datos_json": payload}).eq("username", "caso_modelo").execute()
+        else:
+            supabase.table("estado_alumno").insert({"username": "caso_modelo", "datos_json": payload}).execute()
+        registrar_log("admin", "GUARDAR_CASO_MODELO", f"Actualizado caso modelo: {modelo_dict.get('nombre_practico', '')}")
+        return True
+    except Exception as e:
+        print(f"Error guardando caso_modelo: {e}")
+        return False
+
 def init_db():
     res = supabase.table("usuarios").select("username").eq("username", "admin").execute()
     if not res.data:
@@ -384,7 +535,7 @@ def guardar_estado_db(username):
     supabase.table("estado_alumno").update({"datos_json": json_str}).eq("username", username).execute()
 
 def obtener_todos_usuarios():
-    res = supabase.table("usuarios").select("*").neq("username", "admin").execute()
+    res = supabase.table("usuarios").select("*").neq("username", "admin").neq("username", "caso_modelo").execute()
     lista = []
     for u in res.data:
         esc = u.get("escuela")
@@ -1120,14 +1271,18 @@ def generar_pdf_tabla_generica(titulo, df, orientacion="portrait"):
 if menu == "👨‍🏫 0. Gestión de Alumnos":
     st.header("👨‍🏫 Panel de Control Docente y Administración")
     
-    tab_alum, tab_resumen, tab_logs = st.tabs(["👥 Lista de Alumnos", "📊 Resumen de Avance General", "📋 Auditoría / Logs"])
+    tab_alum, tab_resumen, tab_modelo, tab_logs = st.tabs([
+        "👥 Lista de Alumnos",
+        "📊 Avance y Desvíos por Alumno",
+        "🎯 Caso Modelo (Saldos Esperados)",
+        "📋 Auditoría / Logs"
+    ])
 
     with tab_alum:
         usuarios_list = obtener_todos_usuarios()
         if usuarios_list:
             df_u = pd.DataFrame(usuarios_list, columns=["Usuario / DNI", "Nombre Completo del Alumno", "Escuela / Institución", "Curso / División"])
             
-            # KPIs Rápidos Docentes
             k1, k2, k3 = st.columns(3)
             k1.metric("Total Estudiantes", len(df_u))
             k2.metric("Escuelas Activas", df_u["Escuela / Institución"].nunique())
@@ -1199,34 +1354,261 @@ if menu == "👨‍🏫 0. Gestión de Alumnos":
             st.info("Aún no hay alumnos registrados en la base de datos.")
 
     with tab_resumen:
-        st.subheader("📊 Avances Registrados por Alumnos")
+        st.subheader("📊 Tablero de Avance y Desvíos vs. Caso Modelo")
         usuarios_list = obtener_todos_usuarios()
+        modelo_actual = cargar_caso_modelo_db()
         
         if usuarios_list:
-            resumen_alumnos = []
+            c_m1, c_m2, c_m3, c_m4, c_m5 = st.columns(5)
+            c_m1.metric("Práctico Modelo", modelo_actual.get("nombre_practico", "Sin nombre"))
+            c_m2.metric("Asientos Esperados", int(modelo_actual.get("asientos_esperados", 0)))
+            c_m3.metric("Activo Esperado", f"${modelo_actual.get('activo_esperado', 0.0):,.2f}")
+            c_m4.metric("Pasivo Esperado", f"${modelo_actual.get('pasivo_esperado', 0.0):,.2f}")
+            c_m5.metric("PN / Resultado Esp.", f"${modelo_actual.get('pn_esperado', 0.0):,.2f} / ${modelo_actual.get('resultado_esperado', 0.0):,.2f}")
+            st.write("")
+
+            col_f_av1, col_f_av2, col_f_av3 = st.columns(3)
+            escuelas_av = ["Todas"] + sorted(list(set(u[2] for u in usuarios_list)))
+            cursos_av = ["Todos"] + sorted(list(set(u[3] for u in usuarios_list)))
+            
+            sel_esc_av = col_f_av1.selectbox("Filtrar por Escuela", escuelas_av, key="av_esc_sel")
+            sel_cur_av = col_f_av2.selectbox("Filtrar por Curso", cursos_av, key="av_cur_sel")
+            criterio_cierre = col_f_av3.selectbox("Base de Cálculo", ["Post-Ajuste (Final)", "Pre-Ajuste (Sin Ajustes)"], key="av_base_sel")
+            usar_post = (criterio_cierre == "Post-Ajuste (Final)")
+
+            tol = float(modelo_actual.get("tolerancia_pesos", 1.0))
+            ast_esp = int(modelo_actual.get("asientos_esperados", 0))
+            act_esp = float(modelo_actual.get("activo_esperado", 0.0))
+            pas_esp = float(modelo_actual.get("pasivo_esperado", 0.0))
+            pn_esp = float(modelo_actual.get("pn_esperado", 0.0))
+            res_esp = float(modelo_actual.get("resultado_esperado", 0.0))
+
+            filas_avance = []
+            detalle_por_alumno = {}
+
             for u_code, u_nom, u_esc, u_cur in usuarios_list:
+                if sel_esc_av != "Todas" and u_esc != sel_esc_av:
+                    continue
+                if sel_cur_av != "Todos" and u_cur != sel_cur_av:
+                    continue
+
                 est = cargar_estado_db(u_code)
-                if est:
-                    cant_asientos = len(est.get("libro_diario", []))
-                    cant_terceros = len(est.get("padron_terceros", []))
-                    cant_articulos = len(est.get("padron_articulos", []))
-                else:
-                    cant_asientos, cant_terceros, cant_articulos = 0, 0, 0
-                    
-                resumen_alumnos.append({
+                m = calcular_metricas_estado_alumno(est)
+                detalle_por_alumno[u_code] = {"nombre": u_nom, "escuela": u_esc, "curso": u_cur, "metricas": m}
+
+                act_val = m["activo_post"] if usar_post else m["activo_pre"]
+                pas_val = m["pasivo_post"] if usar_post else m["pasivo_pre"]
+                pn_val = m["pn_total_post"] if usar_post else m["pn_total_pre"]
+                res_val = m["resultado_post"] if usar_post else m["resultado_pre"]
+
+                desv_ast = m["cant_asientos"] - ast_esp
+                desv_act = act_val - act_esp
+                desv_pas = pas_val - pas_esp
+                desv_pn = pn_val - pn_esp
+                desv_res = res_val - res_esp
+
+                # Diagnóstico rápido de desvíos
+                alertas = []
+                if ast_esp > 0 and desv_ast != 0:
+                    alertas.append(f"Asientos ({desv_ast:+d})")
+                if abs(desv_act) > tol:
+                    alertas.append(f"Activo ({desv_act:+,.0f})")
+                if abs(desv_pas) > tol:
+                    alertas.append(f"Pasivo ({desv_pas:+,.0f})")
+                if abs(desv_pn) > tol:
+                    alertas.append(f"PN ({desv_pn:+,.0f})")
+                if abs(desv_res) > tol:
+                    alertas.append(f"Resultado ({desv_res:+,.0f})")
+
+                estado_diag = "✅ Coincide" if not alertas else ("⚠️ Desvío: " + ", ".join(alertas))
+
+                filas_avance.append({
                     "Usuario / DNI": u_code,
                     "Alumno": u_nom,
-                    "Escuela / Institución": u_esc,
-                    "Curso / División": u_cur,
-                    "Asientos Cargados": cant_asientos,
-                    "Clientes / Proveedores": cant_terceros,
-                    "Artículos Inventario": cant_articulos
+                    "Curso": u_cur,
+                    "Asientos": m["cant_asientos"],
+                    "Desv. Asientos": desv_ast,
+                    "Activo ($)": act_val,
+                    "Desv. Activo ($)": desv_act,
+                    "Pasivo ($)": pas_val,
+                    "Desv. Pasivo ($)": desv_pas,
+                    "PN Total ($)": pn_val,
+                    "Desv. PN ($)": desv_pn,
+                    "Resultado ($)": res_val,
+                    "Desv. Resultado ($)": desv_res,
+                    "Diagnóstico": estado_diag
                 })
-                
-            df_resumen_adm = pd.DataFrame(resumen_alumnos)
-            st.dataframe(df_resumen_adm, use_container_width=True, hide_index=True)
+
+            if filas_avance:
+                df_av = pd.DataFrame(filas_avance)
+                st.dataframe(
+                    df_av.style.format({
+                        "Asientos": "{:d}",
+                        "Desv. Asientos": "{:+d}",
+                        "Activo ($)": "${:,.2f}",
+                        "Desv. Activo ($)": "${:+,.2f}",
+                        "Pasivo ($)": "${:,.2f}",
+                        "Desv. Pasivo ($)": "${:+,.2f}",
+                        "PN Total ($)": "${:,.2f}",
+                        "Desv. PN ($)": "${:+,.2f}",
+                        "Resultado ($)": "${:,.2f}",
+                        "Desv. Resultado ($)": "${:+,.2f}"
+                    }),
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.divider()
+                st.markdown("##### 🔍 Inspección Detallada de Desvíos por Alumno")
+                mapa_sel_det = {f"{d['nombre']} ({cod}) - {d['curso']}": cod for cod, d in detalle_por_alumno.items()}
+                alum_det_key = st.selectbox("Seleccionar Alumno para ver detalle de desvíos", list(mapa_sel_det.keys()), key="sel_alum_desv_det")
+                cod_det = mapa_sel_det[alum_det_key]
+                info_det = detalle_por_alumno[cod_det]
+                m_det = info_det["metricas"]
+
+                act_d = m_det["activo_post"] if usar_post else m_det["activo_pre"]
+                pas_d = m_det["pasivo_post"] if usar_post else m_det["pasivo_pre"]
+                pn_d = m_det["pn_total_post"] if usar_post else m_det["pn_total_pre"]
+                res_d = m_det["resultado_post"] if usar_post else m_det["resultado_pre"]
+
+                df_comp_rubros = pd.DataFrame([
+                    {"Rubro / Indicador": "Cantidad de Asientos", "Esperado": float(ast_esp), "Registrado": float(m_det["cant_asientos"]), "Desvío": float(m_det["cant_asientos"] - ast_esp)},
+                    {"Rubro / Indicador": "Total Activo ($)", "Esperado": act_esp, "Registrado": act_d, "Desvío": act_d - act_esp},
+                    {"Rubro / Indicador": "Total Pasivo ($)", "Esperado": pas_esp, "Registrado": pas_d, "Desvío": pas_d - pas_esp},
+                    {"Rubro / Indicador": "Patrimonio Neto Total ($)", "Esperado": pn_esp, "Registrado": pn_d, "Desvío": pn_d - pn_esp},
+                    {"Rubro / Indicador": "Resultado del Período ($)", "Esperado": res_esp, "Registrado": res_d, "Desvío": res_d - res_esp},
+                ])
+
+                st.dataframe(
+                    df_comp_rubros.style.format({
+                        "Esperado": "${:,.2f}",
+                        "Registrado": "${:,.2f}",
+                        "Desvío": "${:+,.2f}"
+                    }),
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                # Si el docente cargó saldos esperados por cuenta individual, mostramos el comparativo cuenta a cuenta
+                ctas_esp = modelo_actual.get("saldos_cuentas_esperados", {})
+                if ctas_esp:
+                    st.markdown("###### 📌 Comparativo Cuenta por Cuenta (Saldos Esperados vs. Alumno)")
+                    filas_ctas = []
+                    todas_ctas = sorted(list(set(list(ctas_esp.keys()) + list(m_det["por_cuenta_post"].keys()))))
+                    for cta_n in todas_ctas:
+                        esp_c = float(ctas_esp.get(cta_n, 0.0))
+                        reg_c = float(m_det["por_cuenta_post"].get(cta_n, 0.0))
+                        desv_c = reg_c - esp_c
+                        if abs(esp_c) > 0 or abs(reg_c) > 0:
+                            filas_ctas.append({
+                                "Cuenta": cta_n,
+                                "Saldo Esperado ($)": esp_c,
+                                "Saldo Alumno ($)": reg_c,
+                                "Desvío ($)": desv_c,
+                                "Estado": "✅ OK" if abs(desv_c) <= tol else "⚠️ Revisar"
+                            })
+                    if filas_ctas:
+                        df_ctas_comp = pd.DataFrame(filas_ctas)
+                        st.dataframe(
+                            df_ctas_comp.style.format({
+                                "Saldo Esperado ($)": "${:,.2f}",
+                                "Saldo Alumno ($)": "${:,.2f}",
+                                "Desvío ($)": "${:+,.2f}"
+                            }),
+                            use_container_width=True,
+                            hide_index=True
+                        )
+            else:
+                st.info("No hay alumnos que coincidan con los filtros seleccionados.")
         else:
             st.info("No hay alumnos registrados.")
+
+    with tab_modelo:
+        st.subheader("🎯 Definir Valores Esperados del Práctico (Caso Modelo)")
+        st.write("Carga los valores esperados para que el tablero calcule automáticamente los desvíos de cada alumno.")
+
+        modelo_vig = cargar_caso_modelo_db()
+        usuarios_list = obtener_todos_usuarios()
+
+        # Opción rápida: tomar valores de un alumno de referencia para autocompletar el formulario
+        if usuarios_list:
+            col_ref1, col_ref2 = st.columns([3, 1.2])
+            mapa_ref = {f"{u[1]} ({u[0]})": u[0] for u in usuarios_list}
+            sel_ref_key = col_ref1.selectbox("Autocompletar desde un alumno de referencia (opcional):", list(mapa_ref.keys()), key="sel_ref_modelo")
+            if col_ref2.button("📥 Copiar Valores", use_container_width=True):
+                est_ref = cargar_estado_db(mapa_ref[sel_ref_key])
+                m_ref = calcular_metricas_estado_alumno(est_ref)
+                st.session_state["mod_nom_prac"] = f"Base {mapa_ref[sel_ref_key]}"
+                st.session_state["mod_ast_esp"] = int(m_ref["cant_asientos"])
+                st.session_state["mod_act_esp"] = float(m_ref["activo_post"])
+                st.session_state["mod_pas_esp"] = float(m_ref["pasivo_post"])
+                st.session_state["mod_pn_esp"] = float(m_ref["pn_total_post"])
+                st.session_state["mod_res_esp"] = float(m_ref["resultado_post"])
+                st.session_state["mod_ctas_esp"] = m_ref["por_cuenta_post"]
+                st.rerun()
+
+        if "mod_ctas_esp" not in st.session_state:
+            st.session_state["mod_ctas_esp"] = modelo_vig.get("saldos_cuentas_esperados", {})
+
+        with st.form("form_caso_modelo_docente"):
+            col_m1, col_m2 = st.columns([2.5, 1.5])
+            nom_prac = col_m1.text_input("Nombre del Práctico / Evaluación", value=st.session_state.get("mod_nom_prac", modelo_vig.get("nombre_practico", "Práctico Integrador General")))
+            tol_pesos = col_m2.number_input("Tolerancia de Desvío ($)", min_value=0.0, step=1.0, value=float(modelo_vig.get("tolerancia_pesos", 1.0)))
+
+            col_v1, col_v2, col_v3 = st.columns(3)
+            ast_esp_in = col_v1.number_input("Cantidad de Asientos Esperados", min_value=0, step=1, value=int(st.session_state.get("mod_ast_esp", modelo_vig.get("asientos_esperados", 0))))
+            act_esp_in = col_v2.number_input("Total Activo Esperado ($)", step=100.0, format="%.2f", value=float(st.session_state.get("mod_act_esp", modelo_vig.get("activo_esperado", 0.0))))
+            pas_esp_in = col_v3.number_input("Total Pasivo Esperado ($)", step=100.0, format="%.2f", value=float(st.session_state.get("mod_pas_esp", modelo_vig.get("pasivo_esperado", 0.0))))
+
+            col_v4, col_v5, _ = st.columns(3)
+            pn_esp_in = col_v4.number_input("Patrimonio Neto Total Esperado ($)", step=100.0, format="%.2f", value=float(st.session_state.get("mod_pn_esp", modelo_vig.get("pn_esperado", 0.0))))
+            res_esp_in = col_v5.number_input("Resultado del Período Esperado ($)", step=100.0, format="%.2f", value=float(st.session_state.get("mod_res_esp", modelo_vig.get("resultado_esperado", 0.0))))
+
+            st.markdown("##### 📌 Saldos Esperados por Cuenta (Opcional)")
+            st.caption("Convención: saldo deudor en positivo (+), saldo acreedor en negativo (-).")
+            ctas_base_list = st.session_state.get("plan_cuentas", []) or [
+                "1.1.01 Caja", "1.1.02 Banco Nación c/c", "1.2.01 Deudores por Ventas (Clientes)",
+                "1.3.01 Mercaderías (Stock)", "2.1.01 Proveedores", "3.1.01 Capital Social",
+                "4.1.01 Ventas", "5.1.01 Costo de Mercaderías Vendidas (CMV)"
+            ]
+            ctas_prev = st.session_state.get("mod_ctas_esp", {})
+            df_ctas_init = pd.DataFrame([
+                {"Cuenta": c, "Saldo Esperado ($)": float(ctas_prev.get(c, 0.0))}
+                for c in ctas_base_list
+            ])
+            edited_ctas_esp = st.data_editor(
+                df_ctas_init,
+                num_rows="dynamic",
+                use_container_width=True,
+                hide_index=True,
+                key="editor_saldos_cuentas_modelo"
+            )
+
+            if st.form_submit_button("💾 Guardar Caso Modelo", type="primary", use_container_width=True):
+                dict_ctas_guardar = {}
+                if edited_ctas_esp is not None and not edited_ctas_esp.empty:
+                    for _, row_c in edited_ctas_esp.iterrows():
+                        c_nombre = str(row_c.get("Cuenta", "")).strip()
+                        val_c = float(row_c.get("Saldo Esperado ($)", 0.0) or 0.0)
+                        if c_nombre and abs(val_c) > 0:
+                            dict_ctas_guardar[c_nombre] = val_c
+
+                nuevo_modelo = {
+                    "nombre_practico": nom_prac.strip() or "Práctico Integrador General",
+                    "asientos_esperados": int(ast_esp_in),
+                    "activo_esperado": float(act_esp_in),
+                    "pasivo_esperado": float(pas_esp_in),
+                    "pn_esperado": float(pn_esp_in),
+                    "resultado_esperado": float(res_esp_in),
+                    "tolerancia_pesos": float(tol_pesos),
+                    "saldos_cuentas_esperados": dict_ctas_guardar
+                }
+                if guardar_caso_modelo_db(nuevo_modelo):
+                    st.session_state["mod_ctas_esp"] = dict_ctas_guardar
+                    st.success("¡Caso Modelo guardado correctamente! Ya puedes ver los desvíos en la pestaña 'Avance y Desvíos por Alumno'.")
+                    st.rerun()
+                else:
+                    st.error("No se pudo guardar el Caso Modelo en Supabase.")
 
     with tab_logs:
         st.subheader("📋 Historial Reciente de Actividades y Registros")
