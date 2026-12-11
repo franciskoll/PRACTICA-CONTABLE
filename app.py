@@ -12,8 +12,212 @@ from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-# Configuración de la página
-st.set_page_config(page_title="App Educativa de Contabilidad", layout="wide")
+# ==========================================
+# CONFIGURACIÓN DE PÁGINA Y ESTILO VISUAL
+# ==========================================
+st.set_page_config(
+    page_title="Sistema Contable Educativo",
+    page_icon="📊",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+def aplicar_estilos_modernos():
+    st.markdown("""
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        /* Contenedor principal más limpio */
+        .block-container {
+            padding-top: 1.8rem;
+            padding-bottom: 3rem;
+            max-width: 1380px;
+        }
+
+        /* Banner Superior (Hero Header) */
+        .hero-banner {
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #2563EB 100%);
+            padding: 1.6rem 2rem;
+            border-radius: 14px;
+            color: #FFFFFF;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(30, 58, 138, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .hero-banner h1 {
+            color: #FFFFFF !important;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0 0 0.35rem 0;
+            letter-spacing: -0.02em;
+        }
+        .hero-banner p {
+            color: #DBEAFE;
+            font-size: 0.95rem;
+            margin: 0;
+            font-weight: 400;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(6px);
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #EFF6FF;
+            margin-bottom: 0.6rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Tarjetas de Métricas (KPIs) */
+        div[data-testid="stMetric"] {
+            background-color: var(--secondary-background-color);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-left: 4px solid #2563EB;
+            padding: 1rem 1.2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        div[data-testid="stMetric"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        }
+        div[data-testid="stMetricLabel"] {
+            font-size: 0.82rem !important;
+            font-weight: 600 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            opacity: 0.8;
+        }
+        div[data-testid="stMetricValue"] {
+            font-size: 1.45rem !important;
+            font-weight: 700 !important;
+        }
+
+        /* Pestañas (Tabs) estilo píldora moderna */
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 8px;
+            background-color: var(--secondary-background-color);
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            margin-bottom: 1rem;
+        }
+        .stTabs [data-baseweb="tab"] {
+            height: 40px;
+            border-radius: 8px;
+            padding: 0 16px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            border: none;
+            background-color: transparent;
+            transition: all 0.2s ease;
+        }
+        .stTabs [aria-selected="true"] {
+            background-color: #2563EB !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        }
+
+        /* Botones redondeados con transiciones */
+        .stButton > button, .stDownloadButton > button, div[data-testid="stFormSubmitButton"] > button {
+            border-radius: 10px;
+            font-weight: 600;
+            padding: 0.45rem 1.1rem;
+            transition: all 0.18s ease;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+        .stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
+            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .stButton > button[kind="primary"]:hover, div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+            transform: translateY(-1px);
+        }
+
+        /* Formularios y contenedores */
+        div[data-testid="stForm"] {
+            background-color: var(--secondary-background-color);
+            padding: 1.4rem;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+
+        /* Tarjeta de perfil en Sidebar */
+        .sidebar-profile-card {
+            background: linear-gradient(145deg, rgba(37, 99, 235, 0.1), rgba(15, 23, 42, 0.05));
+            border: 1px solid rgba(37, 99, 235, 0.25);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1rem;
+        }
+        .sidebar-profile-title {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #2563EB;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        .sidebar-profile-name {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        .sidebar-profile-meta {
+            font-size: 0.8rem;
+            opacity: 0.85;
+            line-height: 1.35;
+        }
+
+        /* Tarjeta de Asiento en Libro Diario */
+        .asiento-header-bar {
+            background: linear-gradient(90deg, rgba(37, 99, 235, 0.12) 0%, rgba(148, 163, 184, 0.05) 100%);
+            border-left: 4px solid #2563EB;
+            padding: 0.55rem 0.9rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            margin-bottom: 0.5rem;
+        }
+        .asiento-header-ajuste {
+            background: linear-gradient(90deg, rgba(217, 119, 6, 0.15) 0%, rgba(148, 163, 184, 0.05) 100%);
+            border-left: 4px solid #D97706;
+        }
+
+        /* Encabezados de sección */
+        h2 {
+            font-weight: 700 !important;
+            letter-spacing: -0.015em;
+            padding-bottom: 0.3rem;
+            border-bottom: 2px solid rgba(37, 99, 235, 0.18);
+            margin-bottom: 1rem !important;
+        }
+        h3 {
+            font-weight: 600 !important;
+            font-size: 1.15rem !important;
+        }
+
+        /* Tablas y DataFrames */
+        div[data-testid="stDataFrame"] {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+        }
+    </style>
+    """, unsafe_allow_html=True)
+
+aplicar_estilos_modernos()
 
 # ==========================================
 # 0. CONEXIÓN A SUPABASE Y CONSTANTES
@@ -53,7 +257,6 @@ def init_db():
                 "curso": "Docente"
             }).execute()
         except Exception:
-            # Fallback si la columna 'escuela' aún no fue creada en Supabase
             supabase.table("usuarios").insert({
                 "username": "admin",
                 "password": hash_pass("admin123"),
@@ -75,7 +278,6 @@ def registrar_log(username, accion, detalle=""):
 
 def registrar_usuario(username, password, nombre_alumno, escuela, curso):
     try:
-        # Intenta guardar con columna 'escuela'; si no existe en la tabla SQL, guarda sin romper
         try:
             supabase.table("usuarios").insert({
                 "username": username,
@@ -500,7 +702,7 @@ def reordenar_y_renumerar_asientos():
         recalcular_submayores()
 
 # ==========================================
-# 2. CONTROL DE ACCESO Y SESIÓN
+# 2. CONTROL DE ACCESO Y SESIÓN (LOGIN MODERNO)
 # ==========================================
 
 init_db()
@@ -513,114 +715,126 @@ if "asiento_form_id" not in st.session_state:
     st.session_state["asiento_form_id"] = 0
 
 if not st.session_state["autenticado"]:
-    st.title("📚 Sistema Contable Educativo con Auditoría")
-    st.write("Acceso al entorno de práctica contable.")
-    
-    tab_login, tab_registro, tab_recuperar = st.tabs(["Iniciar Sesión", "Registrarse", "Recuperar Contraseña"])
-    
-    with tab_login:
-        user_input = st.text_input("Usuario (DNI / Legajo)", key="l_user")
-        pass_input = st.text_input("Contraseña", type="password", key="l_pass")
-        if st.button("Ingresar al Taller", type="primary"):
-            user_clean = user_input.strip()
-            if verificar_credenciales(user_clean, pass_input):
-                st.session_state["autenticado"] = True
-                st.session_state["usuario"] = user_clean
+    col_izq, col_centro, col_der = st.columns([1, 2.2, 1])
+    with col_centro:
+        st.markdown("""
+        <div class="hero-banner" style="text-align: center;">
+            <div class="hero-badge">ENTORNO PEDAGÓGICO DE GESTIÓN CONTABLE</div>
+            <h1>📚 Sistema Contable Educativo</h1>
+            <p>Registración en Libro Diario, Mayores, Inventario PPP, Prebalance y Flujo de Caja</p>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        tab_login, tab_registro, tab_recuperar = st.tabs([
+            "🔐 Iniciar Sesión", 
+            "📝 Registrarse", 
+            "🔑 Recuperar Contraseña"
+        ])
+        
+        with tab_login:
+            with st.form("form_login_principal"):
+                user_input = st.text_input("Usuario (DNI / Legajo)", placeholder="Ingresa tu DNI o usuario")
+                pass_input = st.text_input("Contraseña", type="password", placeholder="••••••••")
+                submit_login = st.form_submit_button("Ingresar al Taller", type="primary", use_container_width=True)
+
+            if submit_login:
+                user_clean = user_input.strip()
+                if verificar_credenciales(user_clean, pass_input):
+                    st.session_state["autenticado"] = True
+                    st.session_state["usuario"] = user_clean
+                    
+                    if user_clean != "admin":
+                        estado = cargar_estado_db(user_clean)
+                        datos_u = obtener_datos_usuario(user_clean)
+                        if estado:
+                            st.session_state.alumno_nombre = estado.get("alumno_nombre", datos_u[1] if datos_u else "Alumno")
+                            st.session_state.alumno_escuela = estado.get("alumno_escuela", datos_u[2] if datos_u else "Sin especificar")
+                            st.session_state.alumno_curso = estado.get("alumno_curso", datos_u[3] if datos_u else "5° Año")
+                            st.session_state.plan_cuentas = estado.get("plan_cuentas", [])
+                            st.session_state.padron_terceros = estado.get("padron_terceros", [])
+                            st.session_state.padron_articulos = estado.get("padron_articulos", [])
+                            st.session_state.libro_diario = estado.get("libro_diario", [])
+                            st.session_state.submayores = estado.get("submayores", {})
+                            recalcular_submayores()
+                    else:
+                        st.session_state.alumno_nombre = "Profesor / Administrador"
+                        st.session_state.alumno_escuela = "Administración Central"
+                        st.session_state.alumno_curso = "Docente Maestro"
+                        st.session_state.plan_cuentas = []
+                        st.session_state.padron_terceros = []
+                        st.session_state.padron_articulos = []
+                        st.session_state.libro_diario = []
+                        st.session_state.submayores = {}
+
+                    registrar_log(user_clean, "INICIO_SESION", "Ingreso exitoso al sistema")
+                    st.rerun()
+                else:
+                    st.error("Credenciales incorrectas. Verifica tu usuario y contraseña.")
+                    
+        with tab_registro:
+            with st.form("form_registro_usuario", clear_on_submit=True):
+                col_r1, col_r2 = st.columns(2)
+                r_user = col_r1.text_input("Crear Usuario / DNI *", placeholder="Ej: 45123456")
+                r_pass = col_r2.text_input("Crear Contraseña *", type="password", placeholder="Mínimo 4 caracteres")
                 
-                if user_clean != "admin":
-                    estado = cargar_estado_db(user_clean)
-                    datos_u = obtener_datos_usuario(user_clean)
-                    if estado:
-                        st.session_state.alumno_nombre = estado.get("alumno_nombre", datos_u[1] if datos_u else "Alumno")
-                        st.session_state.alumno_escuela = estado.get("alumno_escuela", datos_u[2] if datos_u else "Sin especificar")
-                        st.session_state.alumno_curso = estado.get("alumno_curso", datos_u[3] if datos_u else "5° Año")
-                        st.session_state.plan_cuentas = estado.get("plan_cuentas", [])
-                        st.session_state.padron_terceros = estado.get("padron_terceros", [])
-                        st.session_state.padron_articulos = estado.get("padron_articulos", [])
-                        st.session_state.libro_diario = estado.get("libro_diario", [])
-                        st.session_state.submayores = estado.get("submayores", {})
-                        recalcular_submayores()
-                else:
-                    st.session_state.alumno_nombre = "Profesor / Administrador"
-                    st.session_state.alumno_escuela = "Administración Central"
-                    st.session_state.alumno_curso = "Docente Maestro"
-                    st.session_state.plan_cuentas = []
-                    st.session_state.padron_terceros = []
-                    st.session_state.padron_articulos = []
-                    st.session_state.libro_diario = []
-                    st.session_state.submayores = {}
-
-                registrar_log(user_clean, "INICIO_SESION", "Ingreso exitoso al sistema")
-                st.rerun()
-            else:
-                st.error("Credenciales incorrectas.")
+                r_nom = st.text_input("Nombre Completo del Alumno *", placeholder="Apellido y Nombres")
                 
-    with tab_registro:
-        st.subheader("📝 Registro de Nuevo Estudiante")
-        with st.form("form_registro_usuario", clear_on_submit=True):
-            col_r1, col_r2 = st.columns(2)
-            r_user = col_r1.text_input("Crear Nombre de Usuario / DNI *")
-            r_pass = col_r2.text_input("Crear Contraseña *", type="password")
-            
-            r_nom = st.text_input("Nombre Completo del Alumno *")
-            
-            col_r3, col_r4 = st.columns(2)
-            r_escuela_sel = col_r3.selectbox("Escuela / Institución *", ESCUELAS_DISPONIBLES)
-            r_curso_sel = col_r4.selectbox("Curso / Año *", [
-                "4° Año", "5° Año", "6° Año", "7° Año", 
-                "1° Año Terciario", "2° Año Terciario", "3° Año Terciario", "Otro"
-            ])
-            
-            col_r5, col_r6 = st.columns(2)
-            r_otra_escuela = col_r5.text_input("Si elegiste 'Otra Institución', escríbela aquí:")
-            r_division = col_r6.text_input("División / Turno (Opcional)", placeholder="Ej: 1ra División - Turno Mañana")
-            
-            submit_registro = st.form_submit_button("Crear Cuenta", type="primary")
+                col_r3, col_r4 = st.columns(2)
+                r_escuela_sel = col_r3.selectbox("Escuela / Institución *", ESCUELAS_DISPONIBLES)
+                r_curso_sel = col_r4.selectbox("Curso / Año *", [
+                    "4° Año", "5° Año", "6° Año", "7° Año", 
+                    "1° Año Terciario", "2° Año Terciario", "3° Año Terciario", "Otro"
+                ])
+                
+                col_r5, col_r6 = st.columns(2)
+                r_otra_escuela = col_r5.text_input("Si elegiste 'Otra Institución', escríbela aquí:")
+                r_division = col_r6.text_input("División / Turno (Opcional)", placeholder="Ej: 1ra División - Turno Mañana")
+                
+                submit_registro = st.form_submit_button("Crear Cuenta Estudiantil", type="primary", use_container_width=True)
 
-        if submit_registro:
-            usuario_clean = r_user.strip()
-            pass_clean = r_pass.strip()
-            nom_clean = r_nom.strip()
-            
-            escuela_final = r_otra_escuela.strip() if r_escuela_sel == "Otra Institución" else r_escuela_sel
-            curso_final = f"{r_curso_sel} - {r_division.strip()}" if r_division.strip() else r_curso_sel
+            if submit_registro:
+                usuario_clean = r_user.strip()
+                pass_clean = r_pass.strip()
+                nom_clean = r_nom.strip()
+                
+                escuela_final = r_otra_escuela.strip() if r_escuela_sel == "Otra Institución" else r_escuela_sel
+                curso_final = f"{r_curso_sel} - {r_division.strip()}" if r_division.strip() else r_curso_sel
 
-            if usuario_clean.lower() == "admin":
-                st.error("El nombre 'admin' está reservado.")
-            elif not usuario_clean or not pass_clean or not nom_clean:
-                st.error("Completa todos los campos obligatorios marcados con (*).")
-            elif r_escuela_sel == "Otra Institución" and not escuela_final:
-                st.error("Por favor, especifica el nombre de tu escuela o institución.")
-            else:
-                if registrar_usuario(usuario_clean, pass_clean, nom_clean, escuela_final, curso_final):
-                    st.success("¡Cuenta creada exitosamente! Ya puedes iniciar sesión en la pestaña 'Iniciar Sesión'.")
+                if usuario_clean.lower() == "admin":
+                    st.error("El nombre 'admin' está reservado.")
+                elif not usuario_clean or not pass_clean or not nom_clean:
+                    st.error("Completa todos los campos obligatorios marcados con (*).")
+                elif r_escuela_sel == "Otra Institución" and not escuela_final:
+                    st.error("Por favor, especifica el nombre de tu escuela o institución.")
                 else:
-                    st.warning("El nombre de usuario o DNI ya se encuentra registrado.")
+                    if registrar_usuario(usuario_clean, pass_clean, nom_clean, escuela_final, curso_final):
+                        st.success("¡Cuenta creada exitosamente! Ya puedes iniciar sesión en la pestaña 'Iniciar Sesión'.")
+                    else:
+                        st.warning("El nombre de usuario o DNI ya se encuentra registrado.")
 
-    with tab_recuperar:
-        st.subheader("🔑 Restablecer Contraseña")
-        with st.form("form_recuperar_pass", clear_on_submit=True):
-            rec_user = st.text_input("Usuario / DNI")
-            rec_nombre = st.text_input("Nombre Completo (tal como te registraste)")
-            rec_pass_nueva = st.text_input("Nueva Contraseña", type="password")
-            
-            submit_rec = st.form_submit_button("Cambiar Contraseña")
+        with tab_recuperar:
+            with st.form("form_recuperar_pass", clear_on_submit=True):
+                rec_user = st.text_input("Usuario / DNI")
+                rec_nombre = st.text_input("Nombre Completo (tal como te registraste)")
+                rec_pass_nueva = st.text_input("Nueva Contraseña", type="password")
+                
+                submit_rec = st.form_submit_button("Restablecer Contraseña", type="primary", use_container_width=True)
 
-        if submit_rec:
-            u_clean = rec_user.strip()
-            n_clean = rec_nombre.strip()
-            p_clean = rec_pass_nueva.strip()
+            if submit_rec:
+                u_clean = rec_user.strip()
+                n_clean = rec_nombre.strip()
+                p_clean = rec_pass_nueva.strip()
 
-            if u_clean and n_clean and p_clean:
-                res = supabase.table("usuarios").select("*").eq("username", u_clean).ilike("nombre_alumno", n_clean).execute()
-                if res.data:
-                    supabase.table("usuarios").update({"password": hash_pass(p_clean)}).eq("username", u_clean).execute()
-                    registrar_log(u_clean, "RECUPERACION_PASSWORD", "Restablecimiento de clave realizado")
-                    st.success("¡Contraseña restablecida con éxito! Ya puedes iniciar sesión.")
+                if u_clean and n_clean and p_clean:
+                    res = supabase.table("usuarios").select("*").eq("username", u_clean).ilike("nombre_alumno", n_clean).execute()
+                    if res.data:
+                        supabase.table("usuarios").update({"password": hash_pass(p_clean)}).eq("username", u_clean).execute()
+                        registrar_log(u_clean, "RECUPERACION_PASSWORD", "Restablecimiento de clave realizado")
+                        st.success("¡Contraseña restablecida con éxito! Ya puedes iniciar sesión.")
+                    else:
+                        st.error("Los datos ingresados no coinciden.")
                 else:
-                    st.error("Los datos ingresados no coinciden.")
-            else:
-                st.error("Completa todos los campos.")
+                    st.error("Completa todos los campos.")
 
     st.stop()
 
@@ -630,91 +844,133 @@ if not st.session_state["autenticado"]:
 
 usr_act = st.session_state["usuario"]
 
-st.title("📚 Sistema Contable Educativo con Auditoría y Flujo de Caja")
-st.write("Herramienta pedagógica para registración manual, gestión de vencimientos, flujo de caja y prebalance de 8 columnas.")
+# Banner Superior Moderno
+st.markdown(f"""
+<div class="hero-banner">
+    <div class="hero-badge">SISTEMA DE PRÁCTICA CONTABLE Y AUDITORÍA</div>
+    <h1>📚 Taller Contable Integral</h1>
+    <p>Registración por partida doble, mayores auxiliares, inventario PPP, prebalance de 8 columnas y proyección de caja.</p>
+</div>
+""", unsafe_allow_html=True)
 
-st.sidebar.header("🎓 Datos del Estudiante")
-st.sidebar.text_input("Usuario Activo", value=usr_act, disabled=True)
-
-if usr_act == "admin":
-    lista_alumnos = obtener_todos_usuarios()
-    if lista_alumnos:
-        # Filtro por escuela en la barra lateral para el docente
-        escuelas_registradas = ["Todas las Escuelas"] + sorted(list(set([u[2] for u in lista_alumnos])))
-        filtro_esc_sb = st.sidebar.selectbox("🏫 Filtrar por Escuela:", escuelas_registradas)
+# Barra Lateral Estilizada
+with st.sidebar:
+    st.markdown("### 🎓 Perfil Activo")
+    
+    if usr_act == "admin":
+        st.markdown("""
+        <div class="sidebar-profile-card">
+            <div class="sidebar-profile-title">MODO DOCENTE / AUDITOR</div>
+            <div class="sidebar-profile-name">Profesor / Administrador</div>
+            <div class="sidebar-profile-meta">Supervisión multi-escuela y control de avances</div>
+        </div>
+        """, unsafe_allow_html=True)
         
-        alumnos_filtrados = [u for u in lista_alumnos if filtro_esc_sb == "Todas las Escuelas" or u[2] == filtro_esc_sb]
-        
-        if alumnos_filtrados:
-            mapa_alumnos = {f"{u[1]} ({u[0]}) - {u[3]} [{u[2]}]": u[0] for u in alumnos_filtrados}
-            opciones_keys = list(mapa_alumnos.keys())
+        lista_alumnos = obtener_todos_usuarios()
+        if lista_alumnos:
+            escuelas_registradas = ["Todas las Escuelas"] + sorted(list(set([u[2] for u in lista_alumnos])))
+            filtro_esc_sb = st.selectbox("🏫 Filtrar por Escuela:", escuelas_registradas)
             
-            def al_cambiar_alumno_supervisado():
-                sel_key = st.session_state["sb_supervisar_alumno"]
-                user_target = mapa_alumnos[sel_key]
-                st.session_state["alumno_supervisado"] = user_target
-                estado_sup = cargar_estado_db(user_target)
-                datos_sup = obtener_datos_usuario(user_target)
-                if estado_sup:
-                    st.session_state.alumno_nombre = estado_sup.get("alumno_nombre", datos_sup[1] if datos_sup else "")
-                    st.session_state.alumno_escuela = estado_sup.get("alumno_escuela", datos_sup[2] if datos_sup else "")
-                    st.session_state.alumno_curso = estado_sup.get("alumno_curso", datos_sup[3] if datos_sup else "")
-                    st.session_state.plan_cuentas = estado_sup.get("plan_cuentas", [])
-                    st.session_state.padron_terceros = estado_sup.get("padron_terceros", [])
-                    st.session_state.padron_articulos = estado_sup.get("padron_articulos", [])
-                    st.session_state.libro_diario = estado_sup.get("libro_diario", [])
-                    st.session_state.submayores = estado_sup.get("submayores", {})
-                    recalcular_submayores()
-                else:
-                    st.session_state.alumno_nombre = "Sin Datos"
-                    st.session_state.alumno_escuela = ""
-                    st.session_state.alumno_curso = ""
-                    st.session_state.plan_cuentas = []
-                    st.session_state.padron_terceros = []
-                    st.session_state.padron_articulos = []
-                    st.session_state.libro_diario = []
-                    st.session_state.submayores = {}
+            alumnos_filtrados = [u for u in lista_alumnos if filtro_esc_sb == "Todas las Escuelas" or u[2] == filtro_esc_sb]
+            
+            if alumnos_filtrados:
+                mapa_alumnos = {f"{u[1]} ({u[0]}) - {u[3]}": u[0] for u in alumnos_filtrados}
+                opciones_keys = list(mapa_alumnos.keys())
+                
+                def al_cambiar_alumno_supervisado():
+                    sel_key = st.session_state["sb_supervisar_alumno"]
+                    user_target = mapa_alumnos[sel_key]
+                    st.session_state["alumno_supervisado"] = user_target
+                    estado_sup = cargar_estado_db(user_target)
+                    datos_sup = obtener_datos_usuario(user_target)
+                    if estado_sup:
+                        st.session_state.alumno_nombre = estado_sup.get("alumno_nombre", datos_sup[1] if datos_sup else "")
+                        st.session_state.alumno_escuela = estado_sup.get("alumno_escuela", datos_sup[2] if datos_sup else "")
+                        st.session_state.alumno_curso = estado_sup.get("alumno_curso", datos_sup[3] if datos_sup else "")
+                        st.session_state.plan_cuentas = estado_sup.get("plan_cuentas", [])
+                        st.session_state.padron_terceros = estado_sup.get("padron_terceros", [])
+                        st.session_state.padron_articulos = estado_sup.get("padron_articulos", [])
+                        st.session_state.libro_diario = estado_sup.get("libro_diario", [])
+                        st.session_state.submayores = estado_sup.get("submayores", {})
+                        recalcular_submayores()
+                    else:
+                        st.session_state.alumno_nombre = "Sin Datos"
+                        st.session_state.alumno_escuela = ""
+                        st.session_state.alumno_curso = ""
+                        st.session_state.plan_cuentas = []
+                        st.session_state.padron_terceros = []
+                        st.session_state.padron_articulos = []
+                        st.session_state.libro_diario = []
+                        st.session_state.submayores = {}
 
-            if "sb_supervisar_alumno" not in st.session_state or st.session_state["sb_supervisar_alumno"] not in opciones_keys:
-                st.session_state["sb_supervisar_alumno"] = opciones_keys[0]
-                al_cambiar_alumno_supervisado()
+                if "sb_supervisar_alumno" not in st.session_state or st.session_state["sb_supervisar_alumno"] not in opciones_keys:
+                    st.session_state["sb_supervisar_alumno"] = opciones_keys[0]
+                    al_cambiar_alumno_supervisado()
 
-            st.sidebar.selectbox(
-                "👁️ Supervisar Alumno:",
-                options=opciones_keys,
-                key="sb_supervisar_alumno",
-                on_change=al_cambiar_alumno_supervisado
-            )
+                st.selectbox(
+                    "👁️ Supervisar Alumno:",
+                    options=opciones_keys,
+                    key="sb_supervisar_alumno",
+                    on_change=al_cambiar_alumno_supervisado
+                )
 
-            st.sidebar.info(
-                f"**Alumno:** {st.session_state.alumno_nombre}\n\n"
-                f"**Escuela:** {st.session_state.alumno_escuela}\n\n"
-                f"**Curso:** {st.session_state.alumno_curso}"
-            )
+                st.info(
+                    f"**Alumno:** {st.session_state.alumno_nombre}\n\n"
+                    f"**Escuela:** {st.session_state.alumno_escuela}\n\n"
+                    f"**Curso:** {st.session_state.alumno_curso}"
+                )
+            else:
+                st.warning("No hay alumnos en la escuela seleccionada.")
         else:
-            st.sidebar.warning("No hay alumnos en la escuela seleccionada.")
+            st.warning("No hay alumnos registrados aún.")
     else:
-        st.sidebar.warning("No hay alumnos registrados aún.")
-else:
-    st.session_state.alumno_nombre = st.sidebar.text_input("Nombre del Alumno", value=st.session_state.get("alumno_nombre", ""), disabled=True)
-    st.session_state.alumno_escuela = st.sidebar.text_input("Escuela / Institución", value=st.session_state.get("alumno_escuela", ""), disabled=True)
-    st.session_state.alumno_curso = st.sidebar.text_input("Curso / División", value=st.session_state.get("alumno_curso", ""), disabled=True)
+        st.markdown(f"""
+        <div class="sidebar-profile-card">
+            <div class="sidebar-profile-title">ESTUDIANTE • {usr_act}</div>
+            <div class="sidebar-profile-name">{st.session_state.get('alumno_nombre', '')}</div>
+            <div class="sidebar-profile-meta">
+                🏫 {st.session_state.get('alumno_escuela', '')}<br/>
+                📘 {st.session_state.get('alumno_curso', '')}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
-if usr_act != "admin":
-    if st.sidebar.button("💾 Guardar Avance en Nube"):
-        guardar_estado_db(usr_act)
-        registrar_log(usr_act, "GUARDAR_AVANCE", "Avance guardado manualmente")
-        st.sidebar.success("¡Avance guardado exitosamente!")
+    st.divider()
+    st.markdown("### 🧭 Módulos del Sistema")
 
-if st.sidebar.button("Cerrar Sesión"):
+    opciones_menu = [
+        "⚙️ 1. Padrones y Plan de Cuentas",
+        "📝 2. Carga de Asientos (Diario)",
+        "📊 3. Libro Mayor y Submayores",
+        "📈 4. Ficha de Stock PPP",
+        "⚖️ 5. Sumas y Saldos",
+        "🔍 6. Prebalance (8 Columnas)",
+        "📆 7. Vencimientos y Flujo de Caja"
+    ]
+
+    if usr_act == "admin":
+        opciones_menu.insert(0, "👨‍🏫 0. Gestión de Alumnos")
+
+    menu = st.radio("Navegación", opciones_menu, label_visibility="collapsed")
+
+    st.divider()
     if usr_act != "admin":
-        guardar_estado_db(usr_act)
-    registrar_log(usr_act, "CIERRE_SESION", "Sesión cerrada")
-    st.session_state["autenticado"] = False
-    st.session_state["usuario"] = ""
-    st.rerun()
+        if st.button("💾 Guardar Avance en Nube", type="primary", use_container_width=True):
+            guardar_estado_db(usr_act)
+            registrar_log(usr_act, "GUARDAR_AVANCE", "Avance guardado manualmente")
+            st.success("¡Avance guardado en la nube!")
 
-st.sidebar.divider()
+    if st.button("🚪 Cerrar Sesión", use_container_width=True):
+        if usr_act != "admin":
+            guardar_estado_db(usr_act)
+        registrar_log(usr_act, "CIERRE_SESION", "Sesión cerrada")
+        st.session_state["autenticado"] = False
+        st.session_state["usuario"] = ""
+        st.rerun()
+
+# ==========================================
+# FUNCIONES DE GENERACIÓN DE PDF
+# ==========================================
 
 def obtener_encabezado_pdf(styles):
     style_header_label = ParagraphStyle('HLabel', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9, textColor=colors.HexColor('#1E293B'))
@@ -857,32 +1113,27 @@ def generar_pdf_tabla_generica(titulo, df, orientacion="portrait"):
     buffer.seek(0)
     return buffer
 
-opciones_menu = [
-    "1. Padrones y Plan de Cuentas",
-    "2. Carga de Asientos (Libro Diario)",
-    "3. Libro Mayor y Submayores",
-    "4. Ficha de Stock PPP",
-    "5. Sumas y Saldos",
-    "6. Auditoría y Prebalance (8 Columnas)",
-    "7. Vencimientos y Flujo de Caja"
-]
+# ==========================================
+# VISTAS DE MÓDULOS
+# ==========================================
 
-if usr_act == "admin":
-    opciones_menu.insert(0, "👨‍🏫 Gestión de Alumnos")
-
-menu = st.sidebar.radio("Navegación", opciones_menu)
-
-if menu == "👨‍🏫 Gestión de Alumnos":
-    st.header("👨‍🏫 Panel de Control Docente y Administración de Usuarios")
+if menu == "👨‍🏫 0. Gestión de Alumnos":
+    st.header("👨‍🏫 Panel de Control Docente y Administración")
     
-    tab_alum, tab_resumen, tab_logs = st.tabs(["👥 Lista de Alumnos", "📊 Resumen de Avance General", "📋 Registro de Auditoría / Logs de Uso"])
+    tab_alum, tab_resumen, tab_logs = st.tabs(["👥 Lista de Alumnos", "📊 Resumen de Avance General", "📋 Auditoría / Logs"])
 
     with tab_alum:
         usuarios_list = obtener_todos_usuarios()
         if usuarios_list:
             df_u = pd.DataFrame(usuarios_list, columns=["Usuario / DNI", "Nombre Completo del Alumno", "Escuela / Institución", "Curso / División"])
             
-            # Filtros rápidos en el panel de gestión
+            # KPIs Rápidos Docentes
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Total Estudiantes", len(df_u))
+            k2.metric("Escuelas Activas", df_u["Escuela / Institución"].nunique())
+            k3.metric("Cursos / Divisiones", df_u["Curso / División"].nunique())
+            st.write("")
+
             col_f1, col_f2 = st.columns(2)
             filtro_esc_tbl = col_f1.selectbox("Filtrar lista por Escuela", ["Todas"] + sorted(list(df_u["Escuela / Institución"].unique())), key="filt_esc_adm")
             filtro_cur_tbl = col_f2.selectbox("Filtrar lista por Curso", ["Todos"] + sorted(list(df_u["Curso / División"].unique())), key="filt_cur_adm")
@@ -893,7 +1144,7 @@ if menu == "👨‍🏫 Gestión de Alumnos":
             if filtro_cur_tbl != "Todos":
                 df_u_filtrado = df_u_filtrado[df_u_filtrado["Curso / División"] == filtro_cur_tbl]
                 
-            st.dataframe(df_u_filtrado, use_container_width=True)
+            st.dataframe(df_u_filtrado, use_container_width=True, hide_index=True)
             
             st.divider()
             col_adm1, col_adm2, col_adm3, col_adm4 = st.columns(4)
@@ -909,11 +1160,11 @@ if menu == "👨‍🏫 Gestión de Alumnos":
                         nueva_escuela_sel = st.selectbox("Escuela", ESCUELAS_DISPONIBLES, index=idx_esc)
                         nueva_escuela_txt = st.text_input("Nombre Escuela (si es Otra)", value=u_datos[2] if idx_esc == len(ESCUELAS_DISPONIBLES) - 1 else "")
                         nuevo_curso = st.text_input("Curso / División", value=u_datos[3])
-                        if st.form_submit_button("Guardar Cambios", type="primary"):
+                        if st.form_submit_button("Guardar Cambios", type="primary", use_container_width=True):
                             esc_guardar = nueva_escuela_txt.strip() if nueva_escuela_sel == "Otra Institución" else nueva_escuela_sel
                             if nuevo_nombre.strip() and esc_guardar and nuevo_curso.strip():
                                 admin_actualizar_usuario(user_edit, nuevo_nombre.strip(), esc_guardar, nuevo_curso.strip())
-                                st.success(f"Datos del usuario '{user_edit}' actualizados.")
+                                st.success(f"Datos de '{user_edit}' actualizados.")
                                 st.rerun()
                             else:
                                 st.error("Los campos no pueden estar vacíos.")
@@ -922,7 +1173,7 @@ if menu == "👨‍🏫 Gestión de Alumnos":
                 st.markdown("##### 🔑 Cambiar Clave")
                 user_reset = st.selectbox("Seleccionar Alumno", [u[0] for u in usuarios_list], key="sel_reset_adm")
                 pass_nueva = st.text_input("Nueva Contraseña", type="password", key="pass_reset_adm")
-                if st.button("Actualizar Contraseña", type="primary"):
+                if st.button("Actualizar Contraseña", type="primary", use_container_width=True):
                     if pass_nueva.strip():
                         admin_reset_password(user_reset, pass_nueva.strip())
                         st.success(f"Contraseña de '{user_reset}' actualizada.")
@@ -932,15 +1183,15 @@ if menu == "👨‍🏫 Gestión de Alumnos":
             with col_adm3:
                 st.markdown("##### 🔄 Reiniciar Asientos")
                 user_res_ast = st.selectbox("Seleccionar Alumno", [u[0] for u in usuarios_list], key="sel_res_ast_adm")
-                if st.button("Blanquear Asientos", type="secondary"):
+                if st.button("Blanquear Asientos", type="secondary", use_container_width=True):
                     admin_reiniciar_asientos_usuario(user_res_ast)
                     st.success(f"Asientos de '{user_res_ast}' reiniciados.")
                     st.rerun()
 
             with col_adm4:
                 st.markdown("##### 🗑️ Eliminar Usuario")
-                user_del = st.selectbox("Seleccionar Alumno a Eliminar", [u[0] for u in usuarios_list], key="sel_del_adm")
-                if st.button("Eliminar Cuenta Definitivamente"):
+                user_del = st.selectbox("Seleccionar Alumno", [u[0] for u in usuarios_list], key="sel_del_adm")
+                if st.button("Eliminar Definitivamente", use_container_width=True):
                     eliminar_usuario(user_del)
                     st.warning(f"Usuario '{user_del}' eliminado.")
                     st.rerun()
@@ -973,7 +1224,7 @@ if menu == "👨‍🏫 Gestión de Alumnos":
                 })
                 
             df_resumen_adm = pd.DataFrame(resumen_alumnos)
-            st.dataframe(df_resumen_adm, use_container_width=True)
+            st.dataframe(df_resumen_adm, use_container_width=True, hide_index=True)
         else:
             st.info("No hay alumnos registrados.")
 
@@ -982,11 +1233,11 @@ if menu == "👨‍🏫 Gestión de Alumnos":
         logs = obtener_logs_auditoria()
         if logs:
             df_logs = pd.DataFrame(logs)
-            st.dataframe(df_logs, use_container_width=True)
+            st.dataframe(df_logs, use_container_width=True, hide_index=True)
         else:
             st.info("No hay registros de actividad almacenados.")
 
-elif menu == "1. Padrones y Plan de Cuentas":
+elif menu == "⚙️ 1. Padrones y Plan de Cuentas":
     st.header("⚙️ Configuración Inicial: Padrones, Inventario y Cuentas")
     
     tab_padron, tab_articulos, tab_cuentas = st.tabs([
@@ -1012,7 +1263,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                 "Transferencia Bancaria"
             ])
 
-            if st.form_submit_button("Guardar en Padrón"):
+            if st.form_submit_button("Guardar en Padrón", type="primary"):
                 if not nombre or not cuit:
                     st.error("El nombre y el CUIT son obligatorios.")
                 else:
@@ -1029,7 +1280,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
 
         st.subheader("📋 Padrón Registrado")
         if st.session_state.get("padron_terceros"):
-            st.dataframe(pd.DataFrame(st.session_state.padron_terceros), use_container_width=True)
+            st.dataframe(pd.DataFrame(st.session_state.padron_terceros), use_container_width=True, hide_index=True)
             
             st.divider()
             col_ep1, col_ep2 = st.columns(2)
@@ -1048,7 +1299,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                     e_dom = st.text_input("Domicilio", value=ent_act["Domicilio"])
                     e_cond = st.text_input("Condición Habitual", value=ent_act["Condicion"])
                     
-                    if st.form_submit_button("Guardar Cambios en Padrón"):
+                    if st.form_submit_button("Guardar Cambios en Padrón", type="primary"):
                         st.session_state.padron_terceros[idx_ter] = {
                             "Tipo": e_tipo, "Nombre": e_nom, "CUIT": e_cuit,
                             "Domicilio": e_dom, "Condicion": e_cond
@@ -1079,7 +1330,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
             nom_art = col_a2.text_input("Descripción / Nombre del Artículo", placeholder="Ej: Resma A4 75g")
             um_art = col_a3.selectbox("Unidad de Medida", ["Unidades", "Kilos", "Litros", "Metros", "Cajas", "Packs"])
 
-            if st.form_submit_button("Guardar Artículo"):
+            if st.form_submit_button("Guardar Artículo", type="primary"):
                 if not nom_art:
                     st.error("El nombre del artículo es obligatorio.")
                 else:
@@ -1098,7 +1349,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
 
         st.subheader("📋 Catálogo de Artículos Registrados")
         if st.session_state.get("padron_articulos"):
-            st.dataframe(pd.DataFrame(st.session_state.padron_articulos), use_container_width=True)
+            st.dataframe(pd.DataFrame(st.session_state.padron_articulos), use_container_width=True, hide_index=True)
             
             st.divider()
             col_ea1, col_ea2 = st.columns(2)
@@ -1115,7 +1366,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                     ea_nom = st.text_input("Descripción / Nombre", value=art_act["Nombre"])
                     ea_um = st.text_input("Unidad de Medida", value=art_act["Unidad"])
                     
-                    if st.form_submit_button("Guardar Cambios en Artículo"):
+                    if st.form_submit_button("Guardar Cambios en Artículo", type="primary"):
                         st.session_state.padron_articulos[idx_art] = {
                             "Código": ea_cod, "Nombre": ea_nom, "Unidad": ea_um
                         }
@@ -1125,7 +1376,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                         st.rerun()
 
             with col_ea2:
-                st.markdown("##### 🗑 Eliminar Artículo")
+                st.markdown("##### 🗑️ Eliminar Artículo")
                 sel_del_art = st.selectbox("Seleccionar Artículo a Eliminar", nombres_arts, key="sel_del_art")
                 if st.button("Eliminar del Inventario"):
                     idx_da = nombres_arts.index(sel_del_art)
@@ -1144,7 +1395,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
             codigo = col_c1.text_input("Código de Cuenta", placeholder="Ej: 1.1.03")
             nombre_cuenta = col_c2.text_input("Nombre de la Cuenta", placeholder="Ej: Valores a Depositar")
 
-            if st.form_submit_button("Agregar Cuenta al Plan"):
+            if st.form_submit_button("Agregar Cuenta al Plan", type="primary"):
                 if not codigo or not nombre_cuenta:
                     st.error("El código y nombre son obligatorios.")
                 else:
@@ -1156,7 +1407,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                         registrar_log(usr_act, "ALTA_CUENTA", f"Nueva cuenta: {nueva_cuenta_str}")
                         st.success(f"Cuenta '{nueva_cuenta_str}' agregada.")
 
-        st.dataframe(pd.DataFrame({"Cuentas Disponibles": st.session_state.get("plan_cuentas", [])}), use_container_width=True)
+        st.dataframe(pd.DataFrame({"Cuentas Disponibles": st.session_state.get("plan_cuentas", [])}), use_container_width=True, hide_index=True)
 
         if st.session_state.get("plan_cuentas"):
             st.divider()
@@ -1169,7 +1420,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                 
                 with st.form("form_edit_cuenta"):
                     nueva_cta_val = st.text_input("Nombre / Código Modificado", value=sel_edit_cta)
-                    if st.form_submit_button("Guardar Cambios en Cuenta"):
+                    if st.form_submit_button("Guardar Cambios en Cuenta", type="primary"):
                         if nueva_cta_val.strip():
                             st.session_state.plan_cuentas[idx_cta] = nueva_cta_val.strip()
                             st.session_state.plan_cuentas.sort()
@@ -1188,7 +1439,7 @@ elif menu == "1. Padrones y Plan de Cuentas":
                     st.warning(f"Cuenta '{sel_del_cta}' eliminada.")
                     st.rerun()
 
-elif menu == "2. Carga de Asientos (Libro Diario)":
+elif menu == "📝 2. Carga de Asientos (Diario)":
     st.header("📝 Registración de Asientos Contables")
 
     form_suffix = str(st.session_state["asiento_form_id"])
@@ -1220,7 +1471,7 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
         "Cobro", "Pago", "Reclasificación de Pago", "Ajuste Contable", "Otra Operación"
     ], key=f"f_tipo_op_{form_suffix}")
     
-    concepto = col_op4.text_input("Comprobante / Detalle", placeholder="Ej: Reclasificación de pago mal imputado", key=f"f_concepto_{form_suffix}")
+    concepto = col_op4.text_input("Comprobante / Detalle", placeholder="Ej: Factura A N° 0001-00001234", key=f"f_concepto_{form_suffix}")
 
     tercero_operacion = "N/A"
     fecha_vencimiento = None
@@ -1334,7 +1585,7 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
     diferencia = total_debe - total_haber
     col_tot3.metric("Diferencia Partida Doble", f"${diferencia:,.2f}", delta_color="inverse")
 
-    st.divider()
+    st.write("")
 
     with st.form(f"form_confirmacion_asiento_{form_suffix}"):
         st.subheader("📦 Control de Inventario (Opcional)")
@@ -1357,7 +1608,7 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
         cant_stock = col_st3.number_input("Cantidad", min_value=0, step=1)
         pu_stock = col_st4.number_input("Precio Unitario ($)", min_value=0.0, step=10.0, help="Precio unitario para compras o devoluciones")
 
-        submitted = st.form_submit_button("Registrar Asiento Contable")
+        submitted = st.form_submit_button("✅ Registrar Asiento Contable", type="primary", use_container_width=True)
 
         if submitted:
             filas_debe = edited_debe[edited_debe["Monto"] > 0].to_dict('records')
@@ -1408,9 +1659,10 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
                 guardar_estado_db(usr_act)
                 registrar_log(usr_act, "NUEVO_ASIENTO", f"Asiento N° {num_asiento} registrado por total ${total_debe:,.2f}")
                 st.session_state["asiento_form_id"] += 1
-                st.success(f"Asiento N° {num_asiento} registrado con éxito y submayores sincronizados en ambas cuentas.")
+                st.success(f"Asiento N° {num_asiento} registrado con éxito y submayores sincronizados.")
                 st.rerun()
 
+    st.divider()
     col_tit, col_btn, col_reord = st.columns([2.5, 1.2, 1.3])
     col_tit.subheader("📖 Libro Diario General")
     
@@ -1420,10 +1672,11 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
             label="📄 Exportar Diario (PDF)",
             data=pdf_diario,
             file_name=f"Libro_Diario_{st.session_state.get('alumno_nombre', 'Alumno').replace(' ', '_')}.pdf",
-            mime="application/pdf"
+            mime="application/pdf",
+            use_container_width=True
         )
 
-        if col_reord.button("🔢 Reordenar y Numerar", help="Ordena cronológicamente los asientos por fecha y asigna números correlativos"):
+        if col_reord.button("🔢 Reordenar y Numerar", help="Ordena cronológicamente los asientos por fecha y asigna números correlativos", use_container_width=True):
             reordenar_y_renumerar_asientos()
             guardar_estado_db(usr_act)
             registrar_log(usr_act, "REORDENAR_ASIENTOS", "Asientos reordenados cronológicamente")
@@ -1432,16 +1685,21 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
 
         for idx, asito in enumerate(st.session_state.libro_diario):
             with st.container():
-                badge_ajuste = " 🛠️ *(Ajuste de Auditoría)*" if asito.get("Tipo_Asiento") == "Ajuste de Auditoría" else ""
+                es_ajuste_ast = asito.get("Tipo_Asiento") == "Ajuste de Auditoría"
+                clase_header = "asiento-header-bar asiento-header-ajuste" if es_ajuste_ast else "asiento-header-bar"
+                badge_ajuste = " • 🛠️ Ajuste de Auditoría" if es_ajuste_ast else ""
                 venc_str = f" | Vencimiento: {asito['Fecha_Vencimiento']}" if asito.get("Fecha_Vencimiento") else ""
                 
-                col_ast_h1, col_ast_h2 = st.columns([5, 1])
-                col_ast_h1.markdown(f"**------------------- Asiento N° {asito['Asiento']} ({asito['Fecha']}){badge_ajuste} -------------------**")
+                col_ast_h1, col_ast_h2 = st.columns([5.2, 0.8])
+                col_ast_h1.markdown(
+                    f'<div class="{clase_header}">Asiento N° {asito["Asiento"]} &nbsp;|&nbsp; 📅 {asito["Fecha"]}{badge_ajuste}</div>',
+                    unsafe_allow_html=True
+                )
                 
                 with col_ast_h2:
-                    with st.popover("🗑️ Borrar"):
+                    with st.popover("🗑️ Borrar", use_container_width=True):
                         st.write(f"¿Confirma eliminar Asiento N° {asito['Asiento']}?")
-                        if st.button("Confirmar Eliminación", key=f"btn_del_ast_{idx}"):
+                        if st.button("Confirmar Eliminación", key=f"btn_del_ast_{idx}", type="primary"):
                             st.session_state.libro_diario.pop(idx)
                             
                             for i_ast, a_obj in enumerate(st.session_state.libro_diario):
@@ -1469,22 +1727,22 @@ elif menu == "2. Carga de Asientos (Libro Diario)":
 
                 tercero_str = f" | Tercero: {asito['Tercero']}" if asito['Tercero'] != "N/A" else ""
                 st.caption(f"*Según: {asito['Concepto']}{tercero_str}{venc_str}*")
-                st.divider()
+                st.write("")
     else:
         st.info("Sin asientos registrados.")
 
-elif menu == "3. Libro Mayor y Submayores":
+elif menu == "📊 3. Libro Mayor y Submayores":
     st.header("📊 Libro Mayor General y Submayores Auxiliares")
 
-    col_m_head, col_m_btn = st.columns([3, 1])
-    if col_m_btn.button("🔄 Recalcular Todo", help="Fuerza un recálculo ordenado de todos los submayores"):
+    col_m_head, col_m_btn = st.columns([3.5, 1.2])
+    if col_m_btn.button("🔄 Recalcular Todo", help="Fuerza un recálculo ordenado de todos los submayores", use_container_width=True):
         recalcular_submayores()
         guardar_estado_db(usr_act)
         st.success("Submayores recalculados con éxito.")
         st.rerun()
 
     tab_mayor, tab_sub_c, tab_sub_p, tab_sub_stk = st.tabs([
-        "Libro Mayor General", "Submayor Clientes", "Submayor Proveedores", "Stock Físico (Unidades)"
+        "📘 Libro Mayor General", "👥 Submayor Clientes", "🏭 Submayor Proveedores", "📦 Stock Físico (Unidades)"
     ])
 
     with tab_mayor:
@@ -1509,16 +1767,17 @@ elif menu == "3. Libro Mayor y Submayores":
                 df_cuenta = pd.DataFrame(renglones_flat)
                 t_debe = df_cuenta["Debe"].sum()
                 t_haber = df_cuenta["Haber"].sum()
-                
-                pdf_mayor = generar_pdf_tabla_generica(f"LIBRO MAYOR: {cuenta_sel}", df_cuenta)
-                st.download_button("📄 Exportar Mayor (PDF)", pdf_mayor, f"Mayor_{cuenta_sel}.pdf", "application/pdf")
-                
-                st.dataframe(df_cuenta, use_container_width=True)
 
                 c1, c2, c3 = st.columns(3)
                 c1.metric("Total Debe", f"${t_debe:,.2f}")
                 c2.metric("Total Haber", f"${t_haber:,.2f}")
                 c3.metric("Saldo Final", f"${t_debe - t_haber:,.2f}")
+                st.write("")
+                
+                pdf_mayor = generar_pdf_tabla_generica(f"LIBRO MAYOR: {cuenta_sel}", df_cuenta)
+                st.download_button("📄 Exportar Mayor (PDF)", pdf_mayor, f"Mayor_{cuenta_sel}.pdf", "application/pdf")
+                
+                st.dataframe(df_cuenta, use_container_width=True, hide_index=True)
             else:
                 st.info("Sin movimientos en esta cuenta.")
 
@@ -1539,15 +1798,16 @@ elif menu == "3. Libro Mayor y Submayores":
             tot_c_haber = df_c[col_h_c].sum()
             saldo_c_final = df_c["Saldo Acumulado"].iloc[-1]
 
-            pdf_sub_c = generar_pdf_tabla_generica(f"SUBMAYOR DE CLIENTE: {cliente_sel}", df_c)
-            st.download_button("📄 Exportar Submayor Cliente (PDF)", pdf_sub_c, f"Submayor_Cliente_{cliente_sel}.pdf", "application/pdf")
-
-            st.dataframe(df_c, use_container_width=True)
-
             mc1, mc2, mc3 = st.columns(3)
             mc1.metric("Total Ventas / Cargos", f"${tot_c_debe:,.2f}")
             mc2.metric("Total Cobros / Notas Crédito", f"${tot_c_haber:,.2f}")
             mc3.metric("Saldo Pendiente del Cliente", f"${saldo_c_final:,.2f}")
+            st.write("")
+
+            pdf_sub_c = generar_pdf_tabla_generica(f"SUBMAYOR DE CLIENTE: {cliente_sel}", df_c)
+            st.download_button("📄 Exportar Submayor Cliente (PDF)", pdf_sub_c, f"Submayor_Cliente_{cliente_sel}.pdf", "application/pdf")
+
+            st.dataframe(df_c, use_container_width=True, hide_index=True)
         else:
             st.info("Sin registros en submayor de clientes.")
 
@@ -1568,15 +1828,16 @@ elif menu == "3. Libro Mayor y Submayores":
             tot_p_haber = df_p[col_h_p].sum()
             saldo_p_final = df_p["Saldo Acumulado"].iloc[-1]
 
-            pdf_sub_p = generar_pdf_tabla_generica(f"SUBMAYOR DE PROVEEDOR: {prov_sel}", df_p)
-            st.download_button("📄 Exportar Submayor Proveedor (PDF)", pdf_sub_p, f"Submayor_Proveedor_{prov_sel}.pdf", "application/pdf")
-
-            st.dataframe(df_p, use_container_width=True)
-
             mp1, mp2, mp3 = st.columns(3)
             mp1.metric("Total Pagos / Notas Crédito", f"${tot_p_debe:,.2f}")
             mp2.metric("Total Compras Realizadas", f"${tot_p_haber:,.2f}")
             mp3.metric("Saldo Deuda con Proveedor", f"${saldo_p_final:,.2f}")
+            st.write("")
+
+            pdf_sub_p = generar_pdf_tabla_generica(f"SUBMAYOR DE PROVEEDOR: {prov_sel}", df_p)
+            st.download_button("📄 Exportar Submayor Proveedor (PDF)", pdf_sub_p, f"Submayor_Proveedor_{prov_sel}.pdf", "application/pdf")
+
+            st.dataframe(df_p, use_container_width=True, hide_index=True)
         else:
             st.info("Sin registros en submayor de proveedores.")
 
@@ -1586,24 +1847,25 @@ elif menu == "3. Libro Mayor y Submayores":
             
             tot_e_sf = df_sf["Entrada"].sum()
             tot_s_sf = df_sf["Salida"].sum()
-            
-            pdf_sub_stk = generar_pdf_tabla_generica("SUBMAYOR DE STOCK FISICO", df_sf)
-            st.download_button("📄 Exportar Stock Físico (PDF)", pdf_sub_stk, "Stock_Fisico.pdf", "application/pdf")
-            
-            st.dataframe(df_sf, use_container_width=True)
-            
+
             ms1, ms2, ms3 = st.columns(3)
             ms1.metric("Total Unidades Entrada", f"{tot_e_sf:,} u.")
             ms2.metric("Total Unidades Salida", f"{tot_s_sf:,} u.")
             ms3.metric("Existencia Física Final", f"{df_sf['Stock Final'].iloc[-1]:,} u.")
+            st.write("")
+            
+            pdf_sub_stk = generar_pdf_tabla_generica("SUBMAYOR DE STOCK FISICO", df_sf)
+            st.download_button("📄 Exportar Stock Físico (PDF)", pdf_sub_stk, "Stock_Fisico.pdf", "application/pdf")
+            
+            st.dataframe(df_sf, use_container_width=True, hide_index=True)
         else:
             st.info("Sin registros de movimientos físicos de stock.")
 
-elif menu == "4. Ficha de Stock PPP":
+elif menu == "📈 4. Ficha de Stock PPP":
     st.header("📈 Ficha de Stock Valorizada - Método PPP")
 
-    col_s_head, col_s_btn = st.columns([3, 1])
-    if col_s_btn.button("🔄 Recalcular Stock", help="Recalcula las fichas de stock ordenando los asientos por fecha"):
+    col_s_head, col_s_btn = st.columns([3.5, 1.2])
+    if col_s_btn.button("🔄 Recalcular Stock", help="Recalcula las fichas de stock ordenando los asientos por fecha", use_container_width=True):
         recalcular_submayores()
         guardar_estado_db(usr_act)
         st.success("Fichas de stock recalculadas correctamente.")
@@ -1616,6 +1878,18 @@ elif menu == "4. Ficha de Stock PPP":
         df_art = pd.DataFrame(fichas[art_sel])
 
         if not df_art.empty:
+            tot_e_cant = df_art["E. Cant"].sum()
+            tot_e_monto = df_art["E. Total"].sum()
+            tot_s_cant = df_art["S. Cant"].sum()
+            tot_s_monto = df_art["S. Total"].sum()
+            ultimo_reg = df_art.iloc[-1]
+
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Stock Actual Disponible", f"{int(ultimo_reg['Saldo Cantidad'])} u.")
+            m2.metric("Precio Promedio Ponderado ($PPP)", f"${ultimo_reg['Saldo PPP']:,.2f}")
+            m3.metric("Valor Total Inventario Final", f"${ultimo_reg['Saldo Total']:,.2f}")
+            st.write("")
+
             df_display = df_art.copy()
             
             columnas_multinivel = pd.MultiIndex.from_tuples([
@@ -1634,11 +1908,11 @@ elif menu == "4. Ficha de Stock PPP":
             
             df_display.columns = columnas_multinivel
 
-            col_f1, col_f2 = st.columns([3, 1])
+            col_f1, col_f2 = st.columns([3, 1.2])
             col_f1.subheader(f"Ficha de Valuación: {art_sel}")
 
             pdf_ficha = generar_pdf_tabla_generica(f"FICHA DE STOCK PPP: {art_sel}", df_art, orientacion="landscape")
-            col_f2.download_button("📄 Exportar Ficha (PDF)", pdf_ficha, f"Ficha_PPP_{art_sel}.pdf", "application/pdf")
+            col_f2.download_button("📄 Exportar Ficha (PDF)", pdf_ficha, f"Ficha_PPP_{art_sel}.pdf", "application/pdf", use_container_width=True)
 
             st.dataframe(
                 df_display.style.format({
@@ -1655,29 +1929,18 @@ elif menu == "4. Ficha de Stock PPP":
                 use_container_width=True
             )
 
-            tot_e_cant = df_art["E. Cant"].sum()
-            tot_e_monto = df_art["E. Total"].sum()
-            tot_s_cant = df_art["S. Cant"].sum()
-            tot_s_monto = df_art["S. Total"].sum()
-            ultimo_reg = df_art.iloc[-1]
-
             st.divider()
-            st.markdown("##### 📊 Resumen General de Totales del Artículo")
+            st.markdown("##### 📊 Resumen Acumulado del Artículo")
             
             fcol1, fcol2, fcol3, fcol4 = st.columns(4)
-            fcol1.metric("Total Unidades Entrantes", f"{tot_e_cant:,} u.")
-            fcol2.metric("Total Inversión Entradas", f"${tot_e_monto:,.2f}")
-            fcol3.metric("Total Unidades Salientes", f"{tot_s_cant:,} u.")
-            fcol4.metric("Costo Total Mercadería Vendida (CMV neto)", f"${tot_s_monto:,.2f}")
-
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Stock Actual Disponible", f"{int(ultimo_reg['Saldo Cantidad'])} u.")
-            m2.metric("Precio Promedio Ponderado ($PPP)", f"${ultimo_reg['Saldo PPP']:,.2f}")
-            m3.metric("Valor Total Inventario Final", f"${ultimo_reg['Saldo Total']:,.2f}")
+            fcol1.metric("Unidades Entrantes", f"{tot_e_cant:,} u.")
+            fcol2.metric("Inversión Entradas", f"${tot_e_monto:,.2f}")
+            fcol3.metric("Unidades Salientes", f"{tot_s_cant:,} u.")
+            fcol4.metric("CMV Neto", f"${tot_s_monto:,.2f}")
     else:
         st.info("No hay artículos registrados con valuación de stock PPP.")
 
-elif menu == "5. Sumas y Saldos":
+elif menu == "⚖️ 5. Sumas y Saldos":
     st.header("⚖️ Balance de Comprobación de Sumas y Saldos (Pre-Ajustes)")
 
     if st.session_state.get("libro_diario"):
@@ -1712,6 +1975,13 @@ elif menu == "5. Sumas y Saldos":
             tot_sal_deu = df_resumen["Saldo Deudor"].sum()
             tot_sal_acr = df_resumen["Saldo Acreedor"].sum()
 
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Total Sumas Debe", f"${tot_s_debe:,.2f}")
+            c2.metric("Total Sumas Haber", f"${tot_s_haber:,.2f}")
+            c3.metric("Total Saldo Deudor", f"${tot_sal_deu:,.2f}")
+            c4.metric("Total Saldo Acreedor", f"${tot_sal_acr:,.2f}")
+            st.write("")
+
             df_resumen_tot = pd.concat([
                 df_resumen,
                 pd.DataFrame([{
@@ -1723,11 +1993,11 @@ elif menu == "5. Sumas y Saldos":
                 }])
             ], ignore_index=True)
 
-            col_b1, col_b2 = st.columns([3, 1])
+            col_b1, col_b2 = st.columns([3, 1.2])
             col_b1.subheader("Balance General de Comprobación")
 
             pdf_balance = generar_pdf_tabla_generica("BALANCE DE COMPROBACION DE SUMAS Y SALDOS", df_resumen_tot)
-            col_b2.download_button("📄 Exportar Balance (PDF)", pdf_balance, "Balance_Sumas_y_Saldos.pdf", "application/pdf")
+            col_b2.download_button("📄 Exportar Balance (PDF)", pdf_balance, "Balance_Sumas_y_Saldos.pdf", "application/pdf", use_container_width=True)
 
             st.dataframe(
                 df_resumen_tot.style.format({
@@ -1736,20 +2006,15 @@ elif menu == "5. Sumas y Saldos":
                     "Saldo Deudor": "${:,.2f}",
                     "Saldo Acreedor": "${:,.2f}"
                 }),
-                use_container_width=True
+                use_container_width=True,
+                hide_index=True
             )
-
-            c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Total Debe", f"${tot_s_debe:,.2f}")
-            c2.metric("Total Haber", f"${tot_s_haber:,.2f}")
-            c3.metric("Total Deudor", f"${tot_sal_deu:,.2f}")
-            c4.metric("Total Acreedor", f"${tot_sal_acr:,.2f}")
         else:
             st.info("Sin registros en operaciones ordinarias.")
     else:
         st.info("Sin asientos registrados en el Libro Diario.")
 
-elif menu == "6. Auditoría y Prebalance (8 Columnas)":
+elif menu == "🔍 6. Prebalance (8 Columnas)":
     st.header("🔍 Módulo de Auditoría: Hoja de Trabajo / Balance de 8 Columnas")
     st.write("Visualización sistemática del proceso de ajuste contable y determinación de Saldos Ajustados.")
 
@@ -1810,6 +2075,13 @@ elif menu == "6. Auditoría y Prebalance (8 Columnas)":
             tot_aj_sal_deu = df_8col["7. Saldo Ajustado Deudor"].sum()
             tot_aj_sal_acr = df_8col["8. Saldo Ajustado Acreedor"].sum()
 
+            mc1, mc2, mc3, mc4 = st.columns(4)
+            mc1.metric("Sumas Originales", f"${tot_s_debe:,.2f}", delta=f"Dif: ${tot_s_debe - tot_s_haber:,.2f}")
+            mc2.metric("Saldos Sin Ajuste", f"${tot_sal_deu:,.2f}", delta=f"Dif: ${tot_sal_deu - tot_sal_acr:,.2f}")
+            mc3.metric("Total Ajustes", f"${tot_aj_debe:,.2f}", delta=f"Dif: ${tot_aj_debe - tot_aj_haber:,.2f}")
+            mc4.metric("Saldos Ajustados", f"${tot_aj_sal_deu:,.2f}", delta=f"Dif: ${tot_aj_sal_deu - tot_aj_sal_acr:,.2f}")
+            st.write("")
+
             df_8col_tot = pd.concat([
                 df_8col,
                 pd.DataFrame([{
@@ -1825,11 +2097,11 @@ elif menu == "6. Auditoría y Prebalance (8 Columnas)":
                 }])
             ], ignore_index=True)
 
-            col_a1, col_a2 = st.columns([3, 1])
+            col_a1, col_a2 = st.columns([3, 1.2])
             col_a1.subheader("📋 Prebalance de 8 Columnas")
 
             pdf_8col = generar_pdf_tabla_generica("PREBALANCE DE AUDITORIA - 8 COLUMNAS", df_8col_tot, orientacion="landscape")
-            col_a2.download_button("📄 Exportar Hoja 8 Col. (PDF)", pdf_8col, "Hoja_Trabajo_8_Columnas.pdf", "application/pdf")
+            col_a2.download_button("📄 Exportar Hoja 8 Col. (PDF)", pdf_8col, "Hoja_Trabajo_8_Columnas.pdf", "application/pdf", use_container_width=True)
 
             st.dataframe(
                 df_8col_tot.style.format({
@@ -1842,36 +2114,27 @@ elif menu == "6. Auditoría y Prebalance (8 Columnas)":
                     "7. Saldo Ajustado Deudor": "${:,.2f}",
                     "8. Saldo Ajustado Acreedor": "${:,.2f}"
                 }),
-                use_container_width=True
+                use_container_width=True,
+                hide_index=True
             )
-
-            st.divider()
-            st.subheader("📊 Totales y Verificación de Cuadres")
-
-            mc1, mc2, mc3, mc4 = st.columns(4)
-            mc1.metric("Sumas Originales", f"${tot_s_debe:,.2f}", delta=f"Dif: ${tot_s_debe - tot_s_haber:,.2f}")
-            mc2.metric("Saldos Sin Ajuste", f"${tot_sal_deu:,.2f}", delta=f"Dif: ${tot_sal_deu - tot_sal_acr:,.2f}")
-            mc3.metric("Total Ajustes", f"${tot_aj_debe:,.2f}", delta=f"Dif: ${tot_aj_debe - tot_aj_haber:,.2f}")
-            mc4.metric("Saldos Ajustados", f"${tot_aj_sal_deu:,.2f}", delta=f"Dif: ${tot_aj_sal_acr:,.2f}")
-
         else:
             st.info("No hay movimientos contables registrados para generar la Hoja de Trabajo.")
     else:
         st.info("Sin asientos registrados en el Libro Diario.")
 
-elif menu == "7. Vencimientos y Flujo de Caja":
-    st.header("📆 Módulo de Gestión de Vencimientos y Proyección de Flujo de Caja")
+elif menu == "📆 7. Vencimientos y Flujo de Caja":
+    st.header("📆 Gestión de Vencimientos y Proyección de Flujo de Caja")
     
     tab_venc_c, tab_venc_p, tab_cashflow = st.tabs([
-        "📅 Libro de Vencimientos: Clientes", 
-        "📅 Libro de Vencimientos: Proveedores", 
-        "💰 Proyección de Flujo de Caja (Cash Flow)"
+        "📅 Vencimientos: Clientes", 
+        "📅 Vencimientos: Proveedores", 
+        "💰 Proyección de Flujo de Caja"
     ])
 
     hoy = datetime.date.today()
 
     with tab_venc_c:
-        st.subheader("📋 Libro de Vencimientos de Cuentas por Cobrar (Clientes)")
+        st.subheader("📋 Cuentas por Cobrar Pendientes (Clientes)")
         movs_clientes = st.session_state.get("submayores", {}).get("Clientes", [])
         
         pendientes_c = [m for m in movs_clientes if m.get("Estado") == "Pendiente"]
@@ -1882,7 +2145,7 @@ elif menu == "7. Vencimientos y Flujo de Caja":
                 item["Situación"] = "🔴 Vencido" if item["Días a Vencer / Vencido"] < 0 else "🟢 En Término"
 
             df_vc = pd.DataFrame(pendientes_c)
-            st.dataframe(df_vc[["Fecha", "Fecha_Vencimiento", "Cliente", "Concepto", "Debe (Venta/Cargo)", "Días a Vencer / Vencido", "Situación", "Estado"]], use_container_width=True)
+            st.dataframe(df_vc[["Fecha", "Fecha_Vencimiento", "Cliente", "Concepto", "Debe (Venta/Cargo)", "Días a Vencer / Vencido", "Situación", "Estado"]], use_container_width=True, hide_index=True)
 
             st.divider()
             st.markdown("##### ⚙️ Gestionar Estado de Factura de Cliente")
@@ -1894,7 +2157,7 @@ elif menu == "7. Vencimientos y Flujo de Caja":
             
             nuevo_est_c = col_gc2.selectbox("Nuevo Estado", ["Pendiente", "Cobrado", "Anulado"], key="sel_nest_c")
 
-            if st.button("Actualizar Estado de Cobro"):
+            if st.button("Actualizar Estado de Cobro", type="primary"):
                 target_item = pendientes_c[idx_fc]
                 target_item["Estado"] = nuevo_est_c
                 if nuevo_est_c == "Cobrado":
@@ -1908,7 +2171,7 @@ elif menu == "7. Vencimientos y Flujo de Caja":
             st.info("No hay facturas pendientes de cobro a clientes.")
 
     with tab_venc_p:
-        st.subheader("📋 Libro de Vencimientos de Cuentas por Pagar (Proveedores)")
+        st.subheader("📋 Cuentas por Pagar Pendientes (Proveedores)")
         movs_proveedores = st.session_state.get("submayores", {}).get("Proveedores", [])
         
         pendientes_p = [m for m in movs_proveedores if m.get("Estado") == "Pendiente"]
@@ -1919,10 +2182,10 @@ elif menu == "7. Vencimientos y Flujo de Caja":
                 item["Situación"] = "🔴 Vencido" if item["Días a Vencer / Vencido"] < 0 else "🟢 En Término"
 
             df_vp = pd.DataFrame(pendientes_p)
-            st.dataframe(df_vp[["Fecha", "Fecha_Vencimiento", "Proveedor", "Concepto", "Haber (Compra/Deuda)", "Días a Vencer / Vencido", "Situación", "Estado"]], use_container_width=True)
+            st.dataframe(df_vp[["Fecha", "Fecha_Vencimiento", "Proveedor", "Concepto", "Haber (Compra/Deuda)", "Días a Vencer / Vencido", "Situación", "Estado"]], use_container_width=True, hide_index=True)
 
             st.divider()
-            st.markdown("##### ⚙ Gestionar Estado de Factura de Proveedor")
+            st.markdown("##### ⚙️ Gestionar Estado de Factura de Proveedor")
             col_gp1, col_gp2 = st.columns(2)
             
             facturas_prov = [f"{m['Proveedor']} - {m['Concepto']} (${m['Haber (Compra/Deuda)']:,.2f})" for m in pendientes_p]
@@ -1931,7 +2194,7 @@ elif menu == "7. Vencimientos y Flujo de Caja":
             
             nuevo_est_p = col_gp2.selectbox("Nuevo Estado", ["Pendiente", "Pagado", "Anulado"], key="sel_nest_p")
 
-            if st.button("Actualizar Estado de Pago"):
+            if st.button("Actualizar Estado de Pago", type="primary"):
                 target_item = pendientes_p[idx_fp]
                 target_item["Estado"] = nuevo_est_p
                 if nuevo_est_p == "Pagado":
@@ -1956,8 +2219,6 @@ elif menu == "7. Vencimientos y Flujo de Caja":
                         saldo_disponibilidades += r["Monto"]
                     else:
                         saldo_disponibilidades -= r["Monto"]
-
-        st.metric("💵 Saldo Inicial Disponible (Caja + Banco)", f"${saldo_disponibilidades:,.2f}")
 
         flujos = []
 
@@ -1985,11 +2246,22 @@ elif menu == "7. Vencimientos y Flujo de Caja":
                     "Egreso ($)": m.get("Haber (Compra/Deuda)", 0.0)
                 })
 
+        tot_ing_proj = sum(f["Ingreso ($)"] for f in flujos)
+        tot_egr_proj = sum(f["Egreso ($)"] for f in flujos)
+        saldo_final_proj = saldo_disponibilidades + tot_ing_proj - tot_egr_proj
+
+        cf1, cf2, cf3, cf4 = st.columns(4)
+        cf1.metric("💵 Saldo Inicial (Caja/Banco)", f"${saldo_disponibilidades:,.2f}")
+        cf2.metric("📈 Ingresos a Cobrar", f"${tot_ing_proj:,.2f}")
+        cf3.metric("📉 Egresos a Pagar", f"${tot_egr_proj:,.2f}")
+        cf4.metric("🏦 Saldo Final Proyectado", f"${saldo_final_proj:,.2f}")
+        st.write("")
+
         if flujos:
             df_flujos = pd.DataFrame(flujos).sort_values("Fecha Vencimiento")
             
             st.markdown("##### 📝 Detalle Cronológico de Vencimientos Proyectados")
-            st.dataframe(df_flujos, use_container_width=True)
+            st.dataframe(df_flujos, use_container_width=True, hide_index=True)
 
             resumen_cf = df_flujos.groupby("Mes/Año").agg({
                 "Ingreso ($)": "sum",
@@ -2014,7 +2286,8 @@ elif menu == "7. Vencimientos y Flujo de Caja":
                     "Flujo Neto Mensual ($)": "${:,.2f}",
                     "Saldo Caja Proyectado ($)": "${:,.2f}"
                 }),
-                use_container_width=True
+                use_container_width=True,
+                hide_index=True
             )
 
             pdf_cf = generar_pdf_tabla_generica("PROYECCION DE FLUJO DE CAJA (CASH FLOW)", resumen_cf)
