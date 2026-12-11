@@ -385,16 +385,40 @@ def guardar_caso_modelo_db(modelo_dict: dict):
     """Guarda los valores esperados (Caso Modelo) del docente en Supabase."""
     payload = json.dumps({"caso_modelo": modelo_dict}, indent=2)
     try:
+        # Si existe clave foránea de estado_alumno.username hacia usuarios.username,
+        # aseguramos primero el registro técnico 'caso_modelo' en usuarios.
+        u_res = supabase.table("usuarios").select("username").eq("username", "caso_modelo").execute()
+        if not u_res.data:
+            try:
+                supabase.table("usuarios").insert({
+                    "username": "caso_modelo",
+                    "password": hash_pass("caso_modelo_interno_no_login"),
+                    "nombre_alumno": "Caso Modelo (Referencia Docente)",
+                    "escuela": "Sistema Interno",
+                    "curso": "Referencia"
+                }).execute()
+            except Exception:
+                try:
+                    supabase.table("usuarios").insert({
+                        "username": "caso_modelo",
+                        "password": hash_pass("caso_modelo_interno_no_login"),
+                        "nombre_alumno": "Caso Modelo (Referencia Docente)",
+                        "curso": "Sistema Interno | Referencia"
+                    }).execute()
+                except Exception:
+                    pass
+
         res = supabase.table("estado_alumno").select("username").eq("username", "caso_modelo").execute()
         if res.data:
             supabase.table("estado_alumno").update({"datos_json": payload}).eq("username", "caso_modelo").execute()
         else:
             supabase.table("estado_alumno").insert({"username": "caso_modelo", "datos_json": payload}).execute()
         registrar_log("admin", "GUARDAR_CASO_MODELO", f"Actualizado caso modelo: {modelo_dict.get('nombre_practico', '')}")
-        return True
+        return True, ""
     except Exception as e:
-        print(f"Error guardando caso_modelo: {e}")
-        return False
+        msg = str(e)
+        print(f"Error guardando caso_modelo: {msg}")
+        return False, msg
 
 def init_db():
     res = supabase.table("usuarios").select("username").eq("username", "admin").execute()
@@ -1603,12 +1627,13 @@ if menu == "👨‍🏫 0. Gestión de Alumnos":
                     "tolerancia_pesos": float(tol_pesos),
                     "saldos_cuentas_esperados": dict_ctas_guardar
                 }
-                if guardar_caso_modelo_db(nuevo_modelo):
+                ok_mod, err_mod = guardar_caso_modelo_db(nuevo_modelo)
+                if ok_mod:
                     st.session_state["mod_ctas_esp"] = dict_ctas_guardar
                     st.success("¡Caso Modelo guardado correctamente! Ya puedes ver los desvíos en la pestaña 'Avance y Desvíos por Alumno'.")
                     st.rerun()
                 else:
-                    st.error("No se pudo guardar el Caso Modelo en Supabase.")
+                    st.error(f"No se pudo guardar el Caso Modelo en Supabase. Detalle: {err_mod}")
 
     with tab_logs:
         st.subheader("📋 Historial Reciente de Actividades y Registros")
