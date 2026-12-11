@@ -16,8 +16,15 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 st.set_page_config(page_title="App Educativa de Contabilidad", layout="wide")
 
 # ==========================================
-# 0. CONEXIÓN A SUPABASE
+# 0. CONEXIÓN A SUPABASE Y CONSTANTES
 # ==========================================
+
+ESCUELAS_DISPONIBLES = [
+    "Escuela Técnica N.º 1 \"Independencia Argentina\"",
+    "Escuela Técnica N.º 1 de Villa de Leales",
+    "Instituto de Enseñanza Superior Alfredo Coviello",
+    "Otra Institución"
+]
 
 @st.cache_resource
 def init_supabase() -> Client:
@@ -37,12 +44,22 @@ def hash_pass(password: str) -> str:
 def init_db():
     res = supabase.table("usuarios").select("username").eq("username", "admin").execute()
     if not res.data:
-        supabase.table("usuarios").insert({
-            "username": "admin",
-            "password": hash_pass("admin123"),
-            "nombre_alumno": "Profesor / Administrador",
-            "curso": "Docente"
-        }).execute()
+        try:
+            supabase.table("usuarios").insert({
+                "username": "admin",
+                "password": hash_pass("admin123"),
+                "nombre_alumno": "Profesor / Administrador",
+                "escuela": "Administración Central",
+                "curso": "Docente"
+            }).execute()
+        except Exception:
+            # Fallback si la columna 'escuela' aún no fue creada en Supabase
+            supabase.table("usuarios").insert({
+                "username": "admin",
+                "password": hash_pass("admin123"),
+                "nombre_alumno": "Profesor / Administrador",
+                "curso": "Docente"
+            }).execute()
 
 def registrar_log(username, accion, detalle=""):
     try:
@@ -56,14 +73,24 @@ def registrar_log(username, accion, detalle=""):
     except Exception as e:
         print(f"Error registrando log: {e}")
 
-def registrar_usuario(username, password, nombre_alumno, curso):
+def registrar_usuario(username, password, nombre_alumno, escuela, curso):
     try:
-        supabase.table("usuarios").insert({
-            "username": username,
-            "password": hash_pass(password),
-            "nombre_alumno": nombre_alumno,
-            "curso": curso
-        }).execute()
+        # Intenta guardar con columna 'escuela'; si no existe en la tabla SQL, guarda sin romper
+        try:
+            supabase.table("usuarios").insert({
+                "username": username,
+                "password": hash_pass(password),
+                "nombre_alumno": nombre_alumno,
+                "escuela": escuela,
+                "curso": curso
+            }).execute()
+        except Exception:
+            supabase.table("usuarios").insert({
+                "username": username,
+                "password": hash_pass(password),
+                "nombre_alumno": nombre_alumno,
+                "curso": f"{escuela} | {curso}"
+            }).execute()
         
         plan_base = [
             "1.1.01 Caja", "1.1.02 Banco Nación c/c",
@@ -79,6 +106,7 @@ def registrar_usuario(username, password, nombre_alumno, curso):
         
         datos_iniciales = {
             "alumno_nombre": nombre_alumno,
+            "alumno_escuela": escuela,
             "alumno_curso": curso,
             "plan_cuentas": plan_base,
             "padron_terceros": [],
@@ -92,7 +120,7 @@ def registrar_usuario(username, password, nombre_alumno, curso):
             "datos_json": json.dumps(datos_iniciales)
         }).execute()
 
-        registrar_log(username, "REGISTRO_CUENTA", f"Nuevo registro de usuario: {nombre_alumno}")
+        registrar_log(username, "REGISTRO_CUENTA", f"Nuevo registro: {nombre_alumno} ({escuela} - {curso})")
         return True
     except Exception as e:
         return False
@@ -141,6 +169,7 @@ def guardar_estado_db(username):
 
     datos_exportar = {
         "alumno_nombre": st.session_state.get("alumno_nombre", ""),
+        "alumno_escuela": st.session_state.get("alumno_escuela", ""),
         "alumno_curso": st.session_state.get("alumno_curso", ""),
         "plan_cuentas": st.session_state.get("plan_cuentas", []),
         "padron_terceros": st.session_state.get("padron_terceros", []),
@@ -153,31 +182,56 @@ def guardar_estado_db(username):
     supabase.table("estado_alumno").update({"datos_json": json_str}).eq("username", username).execute()
 
 def obtener_todos_usuarios():
-    res = supabase.table("usuarios").select("username, nombre_alumno, curso").neq("username", "admin").execute()
-    return [(u["username"], u["nombre_alumno"], u["curso"]) for u in res.data]
+    res = supabase.table("usuarios").select("*").neq("username", "admin").execute()
+    lista = []
+    for u in res.data:
+        esc = u.get("escuela")
+        cur = u.get("curso", "")
+        if not esc:
+            if " | " in cur:
+                esc, cur = cur.split(" | ", 1)
+            else:
+                esc = "Sin especificar"
+        lista.append((u["username"], u["nombre_alumno"], esc, cur))
+    return lista
 
 def obtener_datos_usuario(username):
-    res = supabase.table("usuarios").select("username, nombre_alumno, curso").eq("username", username).execute()
+    res = supabase.table("usuarios").select("*").eq("username", username).execute()
     if res.data:
         u = res.data[0]
-        return (u["username"], u["nombre_alumno"], u["curso"])
+        esc = u.get("escuela")
+        cur = u.get("curso", "")
+        if not esc:
+            if " | " in cur:
+                esc, cur = cur.split(" | ", 1)
+            else:
+                esc = "Sin especificar"
+        return (u["username"], u["nombre_alumno"], esc, cur)
     return None
 
-def admin_actualizar_usuario(old_username, nuevo_nombre, nuevo_curso):
-    supabase.table("usuarios").update({
-        "nombre_alumno": nuevo_nombre,
-        "curso": nuevo_curso
-    }).eq("username", old_username).execute()
+def admin_actualizar_usuario(old_username, nuevo_nombre, nueva_escuela, nuevo_curso):
+    try:
+        supabase.table("usuarios").update({
+            "nombre_alumno": nuevo_nombre,
+            "escuela": nueva_escuela,
+            "curso": nuevo_curso
+        }).eq("username", old_username).execute()
+    except Exception:
+        supabase.table("usuarios").update({
+            "nombre_alumno": nuevo_nombre,
+            "curso": f"{nueva_escuela} | {nuevo_curso}"
+        }).eq("username", old_username).execute()
     
     res = supabase.table("estado_alumno").select("datos_json").eq("username", old_username).execute()
     if res.data and res.data[0].get("datos_json"):
         datos_raw = res.data[0]["datos_json"]
         datos = json.loads(datos_raw) if isinstance(datos_raw, str) else datos_raw
         datos["alumno_nombre"] = nuevo_nombre
+        datos["alumno_escuela"] = nueva_escuela
         datos["alumno_curso"] = nuevo_curso
         supabase.table("estado_alumno").update({"datos_json": json.dumps(datos)}).eq("username", old_username).execute()
 
-    registrar_log("admin", "MODIFICACION_USUARIO", f"Actualizados datos de {old_username}")
+    registrar_log("admin", "MODIFICACION_USUARIO", f"Actualizados datos de {old_username} ({nueva_escuela} - {nuevo_curso})")
 
 def admin_reset_password(username, nueva_clave):
     supabase.table("usuarios").update({"password": hash_pass(nueva_clave)}).eq("username", username).execute()
@@ -224,7 +278,6 @@ def recalcular_submayores():
         "Stock_Valorizado": {}
     }
     
-    # Aseguramos el orden cronológico estricto por Fecha antes de calcular
     diario_ordenado = sorted(st.session_state.libro_diario, key=lambda x: (x.get("Fecha"), x.get("Asiento", 0)))
 
     for asiento in diario_ordenado:
@@ -476,9 +529,11 @@ if not st.session_state["autenticado"]:
                 
                 if user_clean != "admin":
                     estado = cargar_estado_db(user_clean)
+                    datos_u = obtener_datos_usuario(user_clean)
                     if estado:
-                        st.session_state.alumno_nombre = estado.get("alumno_nombre", "Alumno")
-                        st.session_state.alumno_curso = estado.get("alumno_curso", "5° Año")
+                        st.session_state.alumno_nombre = estado.get("alumno_nombre", datos_u[1] if datos_u else "Alumno")
+                        st.session_state.alumno_escuela = estado.get("alumno_escuela", datos_u[2] if datos_u else "Sin especificar")
+                        st.session_state.alumno_curso = estado.get("alumno_curso", datos_u[3] if datos_u else "5° Año")
                         st.session_state.plan_cuentas = estado.get("plan_cuentas", [])
                         st.session_state.padron_terceros = estado.get("padron_terceros", [])
                         st.session_state.padron_articulos = estado.get("padron_articulos", [])
@@ -487,6 +542,7 @@ if not st.session_state["autenticado"]:
                         recalcular_submayores()
                 else:
                     st.session_state.alumno_nombre = "Profesor / Administrador"
+                    st.session_state.alumno_escuela = "Administración Central"
                     st.session_state.alumno_curso = "Docente Maestro"
                     st.session_state.plan_cuentas = []
                     st.session_state.padron_terceros = []
@@ -500,11 +556,24 @@ if not st.session_state["autenticado"]:
                 st.error("Credenciales incorrectas.")
                 
     with tab_registro:
+        st.subheader("📝 Registro de Nuevo Estudiante")
         with st.form("form_registro_usuario", clear_on_submit=True):
-            r_user = st.text_input("Crear Nombre de Usuario / DNI")
-            r_pass = st.text_input("Crear Contraseña", type="password")
-            r_nom = st.text_input("Nombre Completo del Alumno")
-            r_curso = st.text_input("Curso / Domicilio / División", value="5° Año - Contabilidad")
+            col_r1, col_r2 = st.columns(2)
+            r_user = col_r1.text_input("Crear Nombre de Usuario / DNI *")
+            r_pass = col_r2.text_input("Crear Contraseña *", type="password")
+            
+            r_nom = st.text_input("Nombre Completo del Alumno *")
+            
+            col_r3, col_r4 = st.columns(2)
+            r_escuela_sel = col_r3.selectbox("Escuela / Institución *", ESCUELAS_DISPONIBLES)
+            r_curso_sel = col_r4.selectbox("Curso / Año *", [
+                "4° Año", "5° Año", "6° Año", "7° Año", 
+                "1° Año Terciario", "2° Año Terciario", "3° Año Terciario", "Otro"
+            ])
+            
+            col_r5, col_r6 = st.columns(2)
+            r_otra_escuela = col_r5.text_input("Si elegiste 'Otra Institución', escríbela aquí:")
+            r_division = col_r6.text_input("División / Turno (Opcional)", placeholder="Ej: 1ra División - Turno Mañana")
             
             submit_registro = st.form_submit_button("Crear Cuenta", type="primary")
 
@@ -512,17 +581,21 @@ if not st.session_state["autenticado"]:
             usuario_clean = r_user.strip()
             pass_clean = r_pass.strip()
             nom_clean = r_nom.strip()
-            curso_clean = r_curso.strip()
+            
+            escuela_final = r_otra_escuela.strip() if r_escuela_sel == "Otra Institución" else r_escuela_sel
+            curso_final = f"{r_curso_sel} - {r_division.strip()}" if r_division.strip() else r_curso_sel
 
             if usuario_clean.lower() == "admin":
                 st.error("El nombre 'admin' está reservado.")
-            elif usuario_clean and pass_clean and nom_clean:
-                if registrar_usuario(usuario_clean, pass_clean, nom_clean, curso_clean):
-                    st.success("¡Cuenta creada exitosamente! Ya puedes iniciar sesión en la otra pestaña.")
+            elif not usuario_clean or not pass_clean or not nom_clean:
+                st.error("Completa todos los campos obligatorios marcados con (*).")
+            elif r_escuela_sel == "Otra Institución" and not escuela_final:
+                st.error("Por favor, especifica el nombre de tu escuela o institución.")
+            else:
+                if registrar_usuario(usuario_clean, pass_clean, nom_clean, escuela_final, curso_final):
+                    st.success("¡Cuenta creada exitosamente! Ya puedes iniciar sesión en la pestaña 'Iniciar Sesión'.")
                 else:
                     st.warning("El nombre de usuario o DNI ya se encuentra registrado.")
-            else:
-                st.error("Completa todos los campos obligatorios.")
 
     with tab_recuperar:
         st.subheader("🔑 Restablecer Contraseña")
@@ -566,49 +639,66 @@ st.sidebar.text_input("Usuario Activo", value=usr_act, disabled=True)
 if usr_act == "admin":
     lista_alumnos = obtener_todos_usuarios()
     if lista_alumnos:
-        mapa_alumnos = {f"{u[1]} ({u[0]}) - {u[2]}": u[0] for u in lista_alumnos}
-        opciones_keys = list(mapa_alumnos.keys())
+        # Filtro por escuela en la barra lateral para el docente
+        escuelas_registradas = ["Todas las Escuelas"] + sorted(list(set([u[2] for u in lista_alumnos])))
+        filtro_esc_sb = st.sidebar.selectbox("🏫 Filtrar por Escuela:", escuelas_registradas)
         
-        def al_cambiar_alumno_supervisado():
-            sel_key = st.session_state["sb_supervisar_alumno"]
-            user_target = mapa_alumnos[sel_key]
-            st.session_state["alumno_supervisado"] = user_target
-            estado_sup = cargar_estado_db(user_target)
-            if estado_sup:
-                st.session_state.alumno_nombre = estado_sup.get("alumno_nombre", "")
-                st.session_state.alumno_curso = estado_sup.get("alumno_curso", "")
-                st.session_state.plan_cuentas = estado_sup.get("plan_cuentas", [])
-                st.session_state.padron_terceros = estado_sup.get("padron_terceros", [])
-                st.session_state.padron_articulos = estado_sup.get("padron_articulos", [])
-                st.session_state.libro_diario = estado_sup.get("libro_diario", [])
-                st.session_state.submayores = estado_sup.get("submayores", {})
-                recalcular_submayores()
-            else:
-                st.session_state.alumno_nombre = "Sin Datos"
-                st.session_state.alumno_curso = ""
-                st.session_state.plan_cuentas = []
-                st.session_state.padron_terceros = []
-                st.session_state.padron_articulos = []
-                st.session_state.libro_diario = []
-                st.session_state.submayores = {}
+        alumnos_filtrados = [u for u in lista_alumnos if filtro_esc_sb == "Todas las Escuelas" or u[2] == filtro_esc_sb]
+        
+        if alumnos_filtrados:
+            mapa_alumnos = {f"{u[1]} ({u[0]}) - {u[3]} [{u[2]}]": u[0] for u in alumnos_filtrados}
+            opciones_keys = list(mapa_alumnos.keys())
+            
+            def al_cambiar_alumno_supervisado():
+                sel_key = st.session_state["sb_supervisar_alumno"]
+                user_target = mapa_alumnos[sel_key]
+                st.session_state["alumno_supervisado"] = user_target
+                estado_sup = cargar_estado_db(user_target)
+                datos_sup = obtener_datos_usuario(user_target)
+                if estado_sup:
+                    st.session_state.alumno_nombre = estado_sup.get("alumno_nombre", datos_sup[1] if datos_sup else "")
+                    st.session_state.alumno_escuela = estado_sup.get("alumno_escuela", datos_sup[2] if datos_sup else "")
+                    st.session_state.alumno_curso = estado_sup.get("alumno_curso", datos_sup[3] if datos_sup else "")
+                    st.session_state.plan_cuentas = estado_sup.get("plan_cuentas", [])
+                    st.session_state.padron_terceros = estado_sup.get("padron_terceros", [])
+                    st.session_state.padron_articulos = estado_sup.get("padron_articulos", [])
+                    st.session_state.libro_diario = estado_sup.get("libro_diario", [])
+                    st.session_state.submayores = estado_sup.get("submayores", {})
+                    recalcular_submayores()
+                else:
+                    st.session_state.alumno_nombre = "Sin Datos"
+                    st.session_state.alumno_escuela = ""
+                    st.session_state.alumno_curso = ""
+                    st.session_state.plan_cuentas = []
+                    st.session_state.padron_terceros = []
+                    st.session_state.padron_articulos = []
+                    st.session_state.libro_diario = []
+                    st.session_state.submayores = {}
 
-        if "alumno_supervisado" not in st.session_state:
-            st.session_state["sb_supervisar_alumno"] = opciones_keys[0]
-            al_cambiar_alumno_supervisado()
+            if "sb_supervisar_alumno" not in st.session_state or st.session_state["sb_supervisar_alumno"] not in opciones_keys:
+                st.session_state["sb_supervisar_alumno"] = opciones_keys[0]
+                al_cambiar_alumno_supervisado()
 
-        st.sidebar.selectbox(
-            "👁️ Supervisar Alumno:",
-            options=opciones_keys,
-            key="sb_supervisar_alumno",
-            on_change=al_cambiar_alumno_supervisado
-        )
+            st.sidebar.selectbox(
+                "👁️ Supervisar Alumno:",
+                options=opciones_keys,
+                key="sb_supervisar_alumno",
+                on_change=al_cambiar_alumno_supervisado
+            )
 
-        st.sidebar.info(f"Visualizando datos de: **{st.session_state.alumno_nombre}**")
+            st.sidebar.info(
+                f"**Alumno:** {st.session_state.alumno_nombre}\n\n"
+                f"**Escuela:** {st.session_state.alumno_escuela}\n\n"
+                f"**Curso:** {st.session_state.alumno_curso}"
+            )
+        else:
+            st.sidebar.warning("No hay alumnos en la escuela seleccionada.")
     else:
         st.sidebar.warning("No hay alumnos registrados aún.")
 else:
     st.session_state.alumno_nombre = st.sidebar.text_input("Nombre del Alumno", value=st.session_state.get("alumno_nombre", ""), disabled=True)
-    st.session_state.alumno_curso = st.sidebar.text_input("Curso / Domicilio", value=st.session_state.get("alumno_curso", ""), disabled=True)
+    st.session_state.alumno_escuela = st.sidebar.text_input("Escuela / Institución", value=st.session_state.get("alumno_escuela", ""), disabled=True)
+    st.session_state.alumno_curso = st.sidebar.text_input("Curso / División", value=st.session_state.get("alumno_curso", ""), disabled=True)
 
 if usr_act != "admin":
     if st.sidebar.button("💾 Guardar Avance en Nube"):
@@ -637,8 +727,8 @@ def obtener_encabezado_pdf(styles):
             Paragraph(f"<b>Emisión:</b> {fecha_emision}", style_header_right)
         ],
         [
-            Paragraph(f"<b>Curso/Domicilio:</b> {st.session_state.get('alumno_curso', '')}", style_header_label),
-            Paragraph("Sistema de Practicantes Contables", style_header_right)
+            Paragraph(f"<b>Escuela:</b> {st.session_state.get('alumno_escuela', '')}", style_header_label),
+            Paragraph(f"<b>Curso:</b> {st.session_state.get('alumno_curso', '')}", style_header_right)
         ]
     ]
 
@@ -790,8 +880,20 @@ if menu == "👨‍🏫 Gestión de Alumnos":
     with tab_alum:
         usuarios_list = obtener_todos_usuarios()
         if usuarios_list:
-            df_u = pd.DataFrame(usuarios_list, columns=["Usuario / DNI", "Nombre Completo del Alumno", "Curso / Domicilio"])
-            st.dataframe(df_u, use_container_width=True)
+            df_u = pd.DataFrame(usuarios_list, columns=["Usuario / DNI", "Nombre Completo del Alumno", "Escuela / Institución", "Curso / División"])
+            
+            # Filtros rápidos en el panel de gestión
+            col_f1, col_f2 = st.columns(2)
+            filtro_esc_tbl = col_f1.selectbox("Filtrar lista por Escuela", ["Todas"] + sorted(list(df_u["Escuela / Institución"].unique())), key="filt_esc_adm")
+            filtro_cur_tbl = col_f2.selectbox("Filtrar lista por Curso", ["Todos"] + sorted(list(df_u["Curso / División"].unique())), key="filt_cur_adm")
+            
+            df_u_filtrado = df_u.copy()
+            if filtro_esc_tbl != "Todas":
+                df_u_filtrado = df_u_filtrado[df_u_filtrado["Escuela / Institución"] == filtro_esc_tbl]
+            if filtro_cur_tbl != "Todos":
+                df_u_filtrado = df_u_filtrado[df_u_filtrado["Curso / División"] == filtro_cur_tbl]
+                
+            st.dataframe(df_u_filtrado, use_container_width=True)
             
             st.divider()
             col_adm1, col_adm2, col_adm3, col_adm4 = st.columns(4)
@@ -803,10 +905,14 @@ if menu == "👨‍🏫 Gestión de Alumnos":
                 if u_datos:
                     with st.form("form_edit_user"):
                         nuevo_nombre = st.text_input("Nombre Completo", value=u_datos[1])
-                        nuevo_curso = st.text_input("Curso / Domicilio", value=u_datos[2])
+                        idx_esc = ESCUELAS_DISPONIBLES.index(u_datos[2]) if u_datos[2] in ESCUELAS_DISPONIBLES else len(ESCUELAS_DISPONIBLES) - 1
+                        nueva_escuela_sel = st.selectbox("Escuela", ESCUELAS_DISPONIBLES, index=idx_esc)
+                        nueva_escuela_txt = st.text_input("Nombre Escuela (si es Otra)", value=u_datos[2] if idx_esc == len(ESCUELAS_DISPONIBLES) - 1 else "")
+                        nuevo_curso = st.text_input("Curso / División", value=u_datos[3])
                         if st.form_submit_button("Guardar Cambios", type="primary"):
-                            if nuevo_nombre.strip() and nuevo_curso.strip():
-                                admin_actualizar_usuario(user_edit, nuevo_nombre.strip(), nuevo_curso.strip())
+                            esc_guardar = nueva_escuela_txt.strip() if nueva_escuela_sel == "Otra Institución" else nueva_escuela_sel
+                            if nuevo_nombre.strip() and esc_guardar and nuevo_curso.strip():
+                                admin_actualizar_usuario(user_edit, nuevo_nombre.strip(), esc_guardar, nuevo_curso.strip())
                                 st.success(f"Datos del usuario '{user_edit}' actualizados.")
                                 st.rerun()
                             else:
@@ -847,7 +953,7 @@ if menu == "👨‍🏫 Gestión de Alumnos":
         
         if usuarios_list:
             resumen_alumnos = []
-            for u_code, u_nom, u_cur in usuarios_list:
+            for u_code, u_nom, u_esc, u_cur in usuarios_list:
                 est = cargar_estado_db(u_code)
                 if est:
                     cant_asientos = len(est.get("libro_diario", []))
@@ -859,6 +965,7 @@ if menu == "👨‍🏫 Gestión de Alumnos":
                 resumen_alumnos.append({
                     "Usuario / DNI": u_code,
                     "Alumno": u_nom,
+                    "Escuela / Institución": u_esc,
                     "Curso / División": u_cur,
                     "Asientos Cargados": cant_asientos,
                     "Clientes / Proveedores": cant_terceros,
